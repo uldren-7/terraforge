@@ -1,5 +1,16 @@
+import re
+
 from backend.agents.provider import parse
-from backend.schemas import RequirementsDecision
+from backend.schemas import RequirementsDecision, Specification
+
+
+# Match absolute NDVI units only. Relative percentages require a different rule.
+EXPLICIT_THRESHOLD = re.compile(
+    r"\b(?:declin(?:e[sd]?|ing)|drops?|decreases?|threshold)"
+    r"(?:\s+(?:threshold|of|by|is|at|least|to|exactly))*"
+    r"\s*[:=]?\s*(?P<value>[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)"
+    r"(?P<percent>\s*(?:%|percent\b))?", re.IGNORECASE,
+)
 
 
 def extract(customer_request):
@@ -16,4 +27,15 @@ def extract(customer_request):
     )
     if decision.specification is None or decision.error:
         raise ValueError(decision.error or "The request could not be converted to requirements.")
+    matches = list(EXPLICIT_THRESHOLD.finditer(customer_request))
+    if any(match["percent"] for match in matches):
+        raise ValueError("Specify the decline threshold in absolute NDVI units.")
+    # Only override when the request states one unambiguous numeric cutoff.
+    if len(matches) == 1 and not re.search(
+        r"\b(?:from|to|instead of|rather than|or)\s+[+-]?(?:\d|\.\d)",
+        customer_request, re.IGNORECASE,
+    ):
+        fields = decision.specification.model_dump()
+        fields["decline_threshold"] = float(matches[0]["value"])
+        return Specification.model_validate(fields)
     return decision.specification
