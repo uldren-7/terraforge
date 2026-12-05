@@ -8,7 +8,7 @@ import type { AnalysisCell } from '../../lib/types'
 import { EmptyState } from '../../ui'
 import { cellColor, hasValidCoordinates, type MapLayer } from './ndvi'
 
-const FIT_OPTIONS = { padding: [40, 40] as [number, number], maxZoom: 14 }
+const FIT_OPTIONS = { padding: [40, 40] as [number, number], maxZoom: 17 }
 
 function MapControls({ bounds, selected }: { bounds: LatLngBounds; selected: AnalysisCell | null }) {
   const map = useMap()
@@ -51,6 +51,7 @@ export function CellMap({ cells, layer, selectedId, onSelect }: CellMapProps) {
 
   return (
     <MapContainer
+      preferCanvas
       bounds={bounds}
       boundsOptions={FIT_OPTIONS}
       scrollWheelZoom={false}
@@ -72,7 +73,7 @@ export function CellMap({ cells, layer, selectedId, onSelect }: CellMapProps) {
           <CircleMarker
             key={cell.id}
             center={[cell.latitude, cell.longitude]}
-            radius={isSelected ? 14 : isFlagged ? 11 : 9}
+            radius={isSelected ? 8 : 4}
             eventHandlers={{ click: () => onSelect(cell.id) }}
             pathOptions={{
               color: isSelected ? '#e8eef4' : isFlagged ? '#ffd2d2' : '#0d1218',

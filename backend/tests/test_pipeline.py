@@ -21,6 +21,18 @@ def api(tmp_path, monkeypatch):
         AcceptanceCase(description="Decline by 0.15", earlier=0.5, later=0.35,
                  expected_alert=spec.decline_threshold <= 0.15),
     ])
+    main.DATASET_PATH.write_text(json.dumps({
+        "region": "Osaka Demo Region", "region_aliases": ["Osaka"],
+        "data_source": "sentinel-2", "illustrative": True, "grid_id": "test-grid",
+        "earlier": observation("test-1", "2026-07-01"),
+        "later": observation("test-2", "2026-08-01"),
+        "cells": [
+            {"id": "a", "latitude": 34.6, "longitude": 135.5,
+             "earlier_ndvi": 0.5, "later_ndvi": 0.35},
+            {"id": "b", "latitude": 34.7, "longitude": 135.5,
+             "earlier_ndvi": 0.5, "later_ndvi": None},
+        ],
+    }), encoding="utf-8")
     return TestClient(main.app)
 
 
@@ -41,19 +53,8 @@ def observation(product_id, acquired_on):
 
 
 def test_independent_builds_apply_their_own_threshold(api):
-    main.DATASET_PATH.write_text(json.dumps({
-        "region": "Osaka Demo Region", "region_aliases": ["Osaka"],
-        "data_source": "sentinel-2", "illustrative": True, "grid_id": "test-grid",
-        "earlier": observation("test-1", "2026-07-01"),
-        "later": observation("test-2", "2026-08-01"),
-        "cells": [
-            {"id": "a", "latitude": 34.6, "longitude": 135.5,
-             "earlier_ndvi": 0.5, "later_ndvi": 0.35},
-            {"id": "b", "latitude": 34.7, "longitude": 135.5,
-             "earlier_ndvi": 0.5, "later_ndvi": None},
-        ],
-    }), encoding="utf-8")
     first, second = build(api, 0.10), build(api, 0.20)
+    main.DATASET_PATH.unlink()  # Completed builds must be independent of later source changes.
     assert first != second
     for build_id, threshold, expected in ((first, 0.10, True), (second, 0.20, False)):
         detail = api.get(f"/api/build/{build_id}").json()
@@ -81,6 +82,11 @@ def test_failed_qa_keeps_details_and_blocks_application(api, monkeypatch):
 
 def test_missing_and_invalid_data(api):
     build_id = build(api, 0.10)
+    # A pre-snapshot build retains its original read-through behavior.
+    (main.BUILD_ROOT / build_id / "analysis.json").unlink()
+    state = main.BUILD_ROOT / build_id / "status.json"
+    state.write_text(json.dumps({"status": "completed", "id": build_id, "error": None}))
+    main.DATASET_PATH.unlink()
     endpoint = f"/api/analysis/{build_id}"
     assert api.get(endpoint).status_code == 503
     main.DATASET_PATH.write_text("{}", encoding="utf-8")
@@ -119,3 +125,40 @@ def test_runner_reports_faulty_generated_rule(api, tmp_path, monkeypatch):
     assert boundary["expected_delta"] == -0.10 and boundary["actual_delta"] == 0.10
     assert not boundary["passed"]
     assert api.get(f"/api/app/{build_id}").status_code == 409
+
+
+def test_delivery_contains_reproducible_application(api):
+    from io import BytesIO
+    from zipfile import ZipFile
+    job = build(api, 0.2)
+    response = api.get(f"/api/app/{job}/download")
+    assert response.status_code == 200
+    with ZipFile(BytesIO(response.content)) as archive:
+        assert archive.testzip() is None
+        assert "Inspection priority" in archive.read("index.html").decode()
+        assert json.loads(archive.read("sources.json"))["valid_pairs"] == 1
+        assert json.loads(archive.read("analysis.json")) == api.get(f"/api/analysis/{job}").json()
+        assert set(pipeline.ARTIFACTS) <= set(archive.namelist())
+
+
+def test_unavailable_site_fails_before_qa(api, monkeypatch):
+    from backend import satellite
+    def unavailable(*args):
+        raise ValueError("No suitable Sentinel-2 pair was found")
+    main.DATASET_PATH.unlink()
+    monkeypatch.setattr(satellite, "acquire", unavailable)
+    job = build(api, 0.1)
+    result = api.get(f"/api/build/{job}").json()
+    assert result["failed_stage"] == "preparing_observations"
+    assert "No suitable" in result["error"]
+    assert result["qa_results"] is None
+    assert api.get(f"/api/app/{job}/download").status_code == 409
+
+
+def test_build_catalog_and_failed_stage(api):
+    job = build(api, 0.1)
+    result = api.get("/api/builds", params={"limit": 1}).json()
+    assert result["total"] == 1 and result["items"][0]["id"] == job
+    assert api.get(f"/api/build/{job}").json()["request"] == "0.1"
+    assert api.get("/api/builds", params={"offset": 1}).json()["items"] == []
+    assert api.get("/api/builds", params={"offset": -1}).status_code == 422

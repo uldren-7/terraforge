@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { Database, Sparkles } from 'lucide-react'
+import { IS_MOCK } from '../../lib/config'
 import { cn } from '../../lib/cn'
 import { BUILD_REQUEST_MAX_LENGTH } from '../../lib/types'
 import { Button, Panel } from '../../ui'
@@ -7,13 +8,14 @@ import { SAMPLE_PROMPTS } from './samplePrompts'
 
 interface PromptPanelProps {
   prompt: string
+  savedRequest?: string | null
   onPromptChange: (value: string) => void
   onSubmit: () => void
   /** True while a request is being sent or a build is still running. */
   isBusy: boolean
 }
 
-export function PromptPanel({ prompt, onPromptChange, onSubmit, isBusy }: PromptPanelProps) {
+export function PromptPanel({ prompt, savedRequest, onPromptChange, onSubmit, isBusy }: PromptPanelProps) {
   const length = prompt.trim().length
   const isEmpty = length === 0
 
@@ -29,7 +31,10 @@ export function PromptPanel({ prompt, onPromptChange, onSubmit, isBusy }: Prompt
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sample requests">
-          {SAMPLE_PROMPTS.map((sample) => {
+          {savedRequest && savedRequest !== prompt && (
+            <Button type="button" size="sm" variant="secondary" onClick={() => onPromptChange(savedRequest)}>Use this build’s request</Button>
+          )}
+          {SAMPLE_PROMPTS.filter(sample => !IS_MOCK || !sample.liveOnly).map((sample) => {
             const isActive = sample.prompt === prompt
             return (
               <button
@@ -67,7 +72,7 @@ export function PromptPanel({ prompt, onPromptChange, onSubmit, isBusy }: Prompt
         <div id="request-help" className="flex items-start gap-2 text-xs leading-5 text-ink-400">
           <Database className="mt-0.5 size-3.5 shrink-0 text-ink-500" aria-hidden />
           <span>
-            Ganmaru builds compare two Sentinel-2 observations. Ask for regional weather to include mean air temperature and seven-day precipitation.
+            Enter a place and country, or a field pin such as “pin 34.895, 135.704”. New sites cover a 500 m square. You can specify two observation months and ask for regional weather.
           </span>
         </div>
 

@@ -1,4 +1,5 @@
 import { createBrowserRouter, isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { SavedBuilds } from '../features/factory/SavedBuilds'
 import { FactoryPage } from '../features/factory/FactoryPage'
 import { buttonClassName, EmptyState, ErrorState, LoadingState } from '../ui'
 import { AppShell } from './AppShell'
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <FactoryPage /> },
+      { path: 'builds', element: <SavedBuilds /> },
       {
         path: 'app/:buildId',
         // Code-split: Leaflet and the dashboard load only when TerraWatch opens.

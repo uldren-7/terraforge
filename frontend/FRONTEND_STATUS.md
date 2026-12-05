@@ -247,3 +247,9 @@ Never resolve with "theirs" for `frontend/`. A leftover `frontend/vite.config.js
 ## Optional regional weather
 
 Live builds support a regional_weather feature requested in plain language. Two Ganmaru builds at the same 0.10 threshold verified that the analysis supplies weather only for the requested build. Both flagged 357 zones. The frontend production build and backend test suite passed.
+
+## Multi-location factory and delivery
+
+The live factory supports a qualified place name, an explicit field pin, and optional observation periods. The generated dashboard respects the audience and ordered feature list in the specification. Completed builds offer an offline application ZIP. The Builds page reads the backend catalogue across sessions. Old build URLs and the mock fixtures remain supported; acquisition and download require live mode.
+
+Verified against real builds for Ganmaru, a Kyoto field pin and a Davis place-name lookup. Browser verification covered factory submission, the generated dashboard, a saved build from the earlier backend, and opening the ZIP's extracted page with network access disabled.

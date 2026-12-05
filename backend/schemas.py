@@ -1,6 +1,7 @@
+from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class StrictModel(BaseModel):
@@ -11,7 +12,24 @@ class BuildRequest(StrictModel):
     request: str = Field(min_length=1, max_length=4000)
 
 
+class ObservationPeriods(StrictModel):
+    earlier_start: date
+    earlier_end: date
+    later_start: date
+    later_end: date
+
+    @model_validator(mode="after")
+    def chronological(self):
+        if not self.earlier_start <= self.earlier_end < self.later_start <= self.later_end <= date.today():
+            raise ValueError("Use two ordered, non-overlapping observation periods ending by today.")
+        if max((self.earlier_end-self.earlier_start).days, (self.later_end-self.later_start).days) > 92:
+            raise ValueError("Limit each observation search window to three months.")
+        return self
+
+
 class Specification(StrictModel):
+    audience: str | None = Field(default=None, min_length=1, max_length=120)
+    periods: ObservationPeriods | None = None
     app_name: str = Field(min_length=1, max_length=100)
     region: str = Field(min_length=1, max_length=120)
     data_source: Literal["sentinel-2"]

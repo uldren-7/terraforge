@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2, Clock, LoaderCircle, Lock, XCircle } from 'lucide-react'
 import { Link } from 'react-router'
+import { API_BASE_URL } from '../../lib/config'
 import { routes } from '../../app/routes'
 import { formatThreshold } from '../../lib/format'
 import type { AppFeature, Build, Specification } from '../../lib/types'
@@ -153,9 +154,14 @@ export function BuildOverview({ build, elapsedMs, pollError, timedOut, onRetryPo
               </>
             )}
           </p>
+          {isReady && build.pipeline_version === 2 && (
+            <a href={`${API_BASE_URL}/api/app/${build.id}/download`} className={buttonClassName('secondary', 'md')}>
+              Download application ZIP
+            </a>
+          )}
           {isReady ? (
             <Link to={routes.terraWatch(build.id)} className={buttonClassName('primary', 'md')}>
-              Open TerraWatch <ArrowRight className="size-4" aria-hidden />
+              Open {spec?.app_name ?? 'TerraWatch'} <ArrowRight className="size-4" aria-hidden />
             </Link>
           ) : (
             <span className="flex items-center gap-1.5 text-xs text-ink-500">

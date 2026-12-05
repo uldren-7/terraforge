@@ -21,6 +21,8 @@ export type BuildStatus =
   | 'pending'
   | 'generating_requirements'
   | 'generating_application'
+  | 'preparing_observations'
+  | 'packaging_application'
   | 'generating_tests'
   | 'running_tests'
   | 'completed'
@@ -49,6 +51,7 @@ export type AppFeature = 'image_comparison' | 'change_map' | 'inspection_alerts'
 
 /** requirements.json — produced by the Requirements Agent, validated by Pydantic. */
 export interface Specification {
+  audience?: string | null
   app_name: string
   region: string
   data_source: 'sentinel-2'
@@ -99,6 +102,7 @@ export interface QaResults {
 
 /** Artifacts are keyed by filename. JSON files arrive decoded; Python arrives as source text. */
 export interface BuildArtifacts {
+  'sources.json'?: { provider: string; valid_pairs: number; region: string }
   'requirements.json'?: Specification
   'app_config.json'?: AppConfig
   'vegetation_rule.py'?: string
@@ -113,12 +117,21 @@ export const ARTIFACT_ORDER: readonly ArtifactName[] = [
   'requirements.json',
   'app_config.json',
   'vegetation_rule.py',
+  'sources.json',
   'test_cases.json',
   'qa_results.json',
 ]
 
 /** GET /api/build/{id}. `specification`/`qa_results` mirror the artifacts and may be null mid-build. */
+export interface BuildList {
+  total: number
+  items: { id: string; status: BuildStatus; app_name: string | null; region: string | null; decline_threshold: number | null }[]
+}
+
 export interface Build {
+  request?: string | null
+  pipeline_version?: number
+  failed_stage?: BuildStatus | null
   id: string
   status: BuildStatus
   error: string | null
@@ -168,6 +181,7 @@ export interface AnalysisCell {
 
 /** GET /api/analysis/{id} */
 export interface Analysis {
+  site?: { latitude: number; longitude: number; provider: string }
   region: string
   region_aliases: string[]
   data_source: 'sentinel-2'

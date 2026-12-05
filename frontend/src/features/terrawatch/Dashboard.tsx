@@ -8,24 +8,11 @@ import { InspectionTable } from './InspectionTable'
 import { MonitoringMapPanel } from './MonitoringMapPanel'
 import { ObservationImages } from './ObservationImages'
 
-const FEATURE_NAMES: Record<AppFeature, string> = {
-  image_comparison: 'Imagery comparison',
-  change_map: 'Change map',
-  inspection_alerts: 'Inspection alerts',
-  regional_weather: 'Regional weather estimates',
-}
-
-function NotRequested({ feature }: { feature: AppFeature }) {
-  return (
-    <p className="rounded-panel border border-dashed border-line px-5 py-4 text-xs text-ink-500">
-      {FEATURE_NAMES[feature]} was not requested in this build's specification, so the generated app omits it.
-    </p>
-  )
-}
-
 function ContextStrip({ analysis, config }: { analysis: Analysis; config: AppConfig }) {
   const items = [
+    ...(config.audience ? [{ label: 'Audience', value: config.audience }] : []),
     { label: 'Region', value: analysis.region },
+    ...(analysis.site ? [{ label: 'Site center', value: `${analysis.site.latitude.toFixed(5)}°, ${analysis.site.longitude.toFixed(5)}°` }] : []),
     { label: 'Observations', value: `${formatDate(analysis.earlier.acquired_on)} → ${formatDate(analysis.later.acquired_on)}` },
     { label: 'Source', value: 'Sentinel-2 L2A' },
     { label: 'Alert rule', value: `ΔNDVI ≤ −${formatThreshold(config.decline_threshold)}`, mono: true },
@@ -52,7 +39,7 @@ export function Dashboard({ analysis, config }: { analysis: Analysis; config: Ap
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const has = (feature: AppFeature) => config.features.includes(feature)
   const insufficient = analysis.cells.filter((cell) => cell.inspection_alert === null).length
-  const showMap = has('change_map')
+  const panels = [...new Set(config.features.map(f => f === 'regional_weather' ? 'image_comparison' : f))]
   const showImages = has('image_comparison')
 
   return (
@@ -78,20 +65,16 @@ export function Dashboard({ analysis, config }: { analysis: Analysis; config: Ap
         />
       </div>
 
-      {showMap ? (
-        <MonitoringMapPanel analysis={analysis} selectedId={selectedId} onSelect={setSelectedId} />
-      ) : (
-        <NotRequested feature="change_map" />
-      )}
-      {showImages || has('regional_weather') ? (
-        <ObservationImages analysis={analysis} showImages={showImages} showWeather={has('regional_weather')} />
-      ) : <NotRequested feature="image_comparison" />}
-
-      {has('inspection_alerts') ? (
-        <InspectionTable cells={analysis.cells} selectedId={selectedId} onSelect={setSelectedId} />
-      ) : (
-        <NotRequested feature="inspection_alerts" />
-      )}
+      {panels.map(panel => {
+        switch (panel) {
+          case 'change_map':
+            return <MonitoringMapPanel key={panel} analysis={analysis} selectedId={selectedId} onSelect={setSelectedId} />
+          case 'image_comparison':
+            return <ObservationImages key={panel} analysis={analysis} showImages={showImages} showWeather={has('regional_weather')} />
+          case 'inspection_alerts':
+            return <InspectionTable key={analysis.build_id} cells={analysis.cells} selectedId={selectedId} onSelect={setSelectedId} />
+        }
+      })}
 
       <Panel
         title={

@@ -1,8 +1,9 @@
+import { useMemo, useState } from 'react'
 import { CircleAlert, CircleCheck, CircleHelp } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatCoordinate, formatDelta, formatNdvi } from '../../lib/format'
 import type { AnalysisCell } from '../../lib/types'
-import { Badge, EmptyState, Panel } from '../../ui'
+import { Badge, Button, EmptyState, Panel } from '../../ui'
 import { changeColor, hasValidCoordinates, sortForInspection } from './ndvi'
 
 function ZoneStatus({ cell }: { cell: AnalysisCell }) {
@@ -34,15 +35,30 @@ interface InspectionTableProps {
 }
 
 export function InspectionTable({ cells, selectedId, onSelect }: InspectionTableProps) {
-  const rows = sortForInspection(cells)
+  const [flaggedOnly, setFlaggedOnly] = useState(false)
+  const [page, setPage] = useState(0)
+  const rows = useMemo(() => sortForInspection(flaggedOnly ? cells.filter(c => c.inspection_alert) : cells), [cells, flaggedOnly])
+  const pageSize = 25
+  const first = page * pageSize
   return (
     <Panel
       title="Inspection priority"
       description="Flagged zones first, then largest vegetation decline. Zones without valid paired data are listed last."
       flush
     >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-2 text-xs">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={flaggedOnly} onChange={e => { setFlaggedOnly(e.target.checked); setPage(0) }} />
+          Show flagged zones only
+        </label>
+        {rows.length > 0 && <span>{first + 1}–{Math.min(first + pageSize, rows.length)} of {rows.length}</span>}
+        {rows.length > pageSize && <div className="flex gap-2">
+          <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(page-1)}>Previous</Button>
+          <Button size="sm" variant="secondary" disabled={first + pageSize >= rows.length} onClick={() => setPage(page+1)}>Next</Button>
+        </div>}
+      </div>
       {rows.length === 0 ? (
-        <EmptyState title="No monitoring zones in this analysis" />
+        <EmptyState title={flaggedOnly ? "No flagged zones" : "No monitoring zones in this analysis"} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -58,7 +74,7 @@ export function InspectionTable({ cells, selectedId, onSelect }: InspectionTable
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {rows.map((cell) => {
+              {rows.slice(first, first + pageSize).map((cell) => {
                 const isSelected = cell.id === selectedId
                 return (
                   <tr

@@ -36,7 +36,7 @@ function ApiHealthBadge() {
     )
   }
   const { openai_configured, dataset_present } = state.data
-  const isReady = openai_configured && dataset_present
+  const isReady = openai_configured
   return (
     <Badge
       tone={isReady ? 'success' : 'warning'}
@@ -70,9 +70,10 @@ export function AppShell() {
             <NavLink to="/" end className={navLinkClass}>
               Factory
             </NavLink>
+            <NavLink to="/builds" className={navLinkClass}>Builds</NavLink>
             {buildId && (
               <NavLink to={routes.terraWatch(buildId)} className={navLinkClass}>
-                TerraWatch <span className="hidden font-mono text-xs text-ink-400 sm:inline">· {shortId(buildId)}</span>
+                Application <span className="hidden font-mono text-xs text-ink-400 sm:inline">· {shortId(buildId)}</span>
               </NavLink>
             )}
           </nav>
@@ -86,7 +87,7 @@ export function AppShell() {
         <Outlet />
       </main>
       <footer className="border-t border-line px-6 py-3 text-center text-[11px] text-ink-500">
-        TerraForge · Earth Observation Software Factory · hackathon prototype
+        TerraForge · Earth Observation Software Factory
       </footer>
     </>
   )

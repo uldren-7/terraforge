@@ -20,7 +20,7 @@ const STEPS = [
   {
     icon: Satellite,
     title: 'Ship',
-    body: 'Only a build whose checks all pass opens as TerraWatch, applying its own rule to cached Sentinel-2 NDVI observations.',
+    body: 'The tested rule runs on the selected observations. Open the generated dashboard or download its application package.',
   },
 ] as const
 

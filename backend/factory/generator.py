@@ -23,7 +23,7 @@ def read_json(path):
 
 
 def generate(directory, specification):
-    requirements = specification.model_dump()
+    requirements = specification.model_dump(mode="json", exclude_none=True)
     write_json(directory / "requirements.json", requirements)
     write_json(directory / "app_config.json", {"build_id": directory.name, **requirements})
     code = TEMPLATE.read_text(encoding="utf-8").format(

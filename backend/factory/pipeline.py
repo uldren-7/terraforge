@@ -4,27 +4,30 @@ from openai import APIError
 from pydantic import ValidationError
 
 from backend.agents import qa, requirements
-from backend.factory import generator, runner
+from backend.factory import delivery, generator, runner, sources
 
 ARTIFACTS = (
     "requirements.json", "app_config.json", "vegetation_rule.py",
-    "test_cases.json", "qa_results.json",
+    "test_cases.json", "qa_results.json", "sources.json",
 )
 logger = logging.getLogger(__name__)
 
 
 def set_status(directory, status, error=None):
+    previous = generator.read_json(directory / "status.json")["status"] if status == "failed" else None
     generator.write_json(directory / "status.json", {
-        "id": directory.name, "status": status, "error": error,
+        "pipeline_version": 2, "id": directory.name, "status": status, "error": error, "failed_stage": previous,
     })
 
 
-def execute(directory, customer_request):
+def execute(directory, customer_request, dataset_path):
     try:
         set_status(directory, "generating_requirements")
         specification = requirements.extract(customer_request)
         set_status(directory, "generating_application")
         generator.generate(directory, specification)
+        set_status(directory, "preparing_observations")
+        sources.prepare(directory, specification, customer_request, dataset_path)
         set_status(directory, "generating_tests")
         cases = qa.generate(specification)
         generator.write_json(directory / "test_cases.json", [case.model_dump() for case in cases])
@@ -32,6 +35,8 @@ def execute(directory, customer_request):
         results = runner.run(generator.load_rule(directory), specification.decline_threshold, cases)
         generator.write_json(directory / "qa_results.json", results)
         if results["passed"]:
+            set_status(directory, "packaging_application")
+            delivery.package(directory)
             set_status(directory, "completed")
         else:
             set_status(directory, "failed", "One or more rule tests failed. See QA results.")

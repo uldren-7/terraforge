@@ -97,7 +97,7 @@ export function FactoryPage() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <PromptPanel prompt={prompt} onPromptChange={setPrompt} onSubmit={() => startBuild(prompt)} isBusy={isBusy} />
+          <PromptPanel prompt={prompt} savedRequest={build?.request} onPromptChange={setPrompt} onSubmit={() => startBuild(prompt)} isBusy={isBusy} />
           <PipelinePanel build={activeId ? build : null} />
           <BuildHistoryPanel
             entries={history.entries}
@@ -121,7 +121,7 @@ export function FactoryPage() {
                   onRetry={retry}
                 >
                   <p className="mt-1 text-xs text-ink-400">
-                    If the backend restarted, earlier builds may be gone. Generate a new build instead.
+                    Check that this build belongs to the running backend.
                   </p>
                 </ErrorState>
               ) : (
@@ -138,7 +138,7 @@ export function FactoryPage() {
                 pollError={pollError}
                 timedOut={timedOut}
                 onRetryPolling={retry}
-                onRebuild={() => startBuild(activeEntry?.prompt ?? prompt)}
+                onRebuild={() => startBuild(build.request ?? activeEntry?.prompt ?? prompt)}
               />
               <QaResultsPanel build={build} />
               <ArtifactsPanel build={build} />

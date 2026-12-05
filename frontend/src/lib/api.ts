@@ -1,6 +1,6 @@
 import { API_BASE_URL, IS_MOCK, REQUEST_TIMEOUT_MS } from './config'
 import { ApiError } from './errors'
-import type { Analysis, AppConfig, Build, BuildCreated, Health } from './types'
+import type { Analysis, AppConfig, Build, BuildCreated, BuildList, Health } from './types'
 import { mockApi } from '../mocks/mockApi'
 
 /**
@@ -77,6 +77,10 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
 const liveApi = {
+  listBuilds(offset: number, signal?: AbortSignal): Promise<BuildList> {
+    return request<BuildList>(`/api/builds?offset=${offset}`, { signal })
+  },
+
   health(signal?: AbortSignal): Promise<Health> {
     return request<Health>('/health', { signal })
   },

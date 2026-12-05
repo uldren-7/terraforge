@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ImageOff, Satellite } from 'lucide-react'
+import { API_BASE_URL } from '../../lib/config'
 import { formatDate } from '../../lib/format'
 import type { Analysis, Observation } from '../../lib/types'
 import { Panel } from '../../ui'
@@ -31,7 +32,7 @@ function ObservationCard({ observation, label, showImages, showWeather }: Displa
         </div>
       ) : (
         <img
-          src={observation.image_url}
+          src={observation.image_url.startsWith('/api/') ? API_BASE_URL + observation.image_url : observation.image_url}
           alt={`${label} Sentinel-2 observation, ${formatDate(observation.acquired_on)}`}
           onError={() => setFailedUrl(observation.image_url)}
           className="aspect-[16/9] w-full bg-ink-900 object-contain"
