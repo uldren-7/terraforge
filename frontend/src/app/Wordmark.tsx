@@ -14,7 +14,7 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-2.5">
       <LogoMark />
-      <span className="text-[15px] font-semibold tracking-tight text-ink-100">
+      <span className="hidden text-[15px] font-semibold tracking-tight text-ink-100 min-[420px]:inline">
         Terra<span className="text-accent-400">Forge</span>
       </span>
     </span>

@@ -12,12 +12,19 @@ export interface ApiResource<T> {
   reload: () => void
 }
 
+type Settled<T> =
+  | { key: string; attempt: number; status: 'success'; data: T }
+  | { key: string; attempt: number; status: 'error'; error: Error }
+
+const LOADING = { status: 'loading', data: null, error: null } as const
+
 /**
  * Load one API resource keyed by `key` (usually a build ID). Cancels the
- * in-flight request when the key changes or the component unmounts, so a
- * slow response for an old build can never overwrite a newer one.
+ * in-flight request when the key changes or the component unmounts. A result
+ * is only ever returned for the *current* key and attempt, so data for an old
+ * build can never be shown under a new build ID, even for one render.
  *
- * Pass `key = null` to skip loading.
+ * Pass `key = null` to stay idle (reports loading).
  *
  * @example
  * const { state, reload } = useApiResource(buildId, (id, signal) => api.getAnalysis(id, signal))
@@ -26,24 +33,20 @@ export function useApiResource<T>(
   key: string | null,
   fetcher: (key: string, signal: AbortSignal) => Promise<T>,
 ): ApiResource<T> {
-  const [state, setState] = useState<ResourceState<T>>({ status: 'loading', data: null, error: null })
+  const [settled, setSettled] = useState<Settled<T> | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (key === null) return
     const controller = new AbortController()
-    setState({ status: 'loading', data: null, error: null })
     fetcher(key, controller.signal).then(
       (data) => {
-        if (!controller.signal.aborted) setState({ status: 'success', data, error: null })
+        if (!controller.signal.aborted) setSettled({ key, attempt, status: 'success', data })
       },
       (error: unknown) => {
         if (controller.signal.aborted || isAbortError(error)) return
-        setState({
-          status: 'error',
-          data: null,
-          error: error instanceof Error ? error : new Error(toErrorMessage(error)),
-        })
+        const normalized = error instanceof Error ? error : new Error(toErrorMessage(error))
+        setSettled({ key, attempt, status: 'error', error: normalized })
       },
     )
     return () => controller.abort()
@@ -52,5 +55,13 @@ export function useApiResource<T>(
   }, [key, attempt])
 
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
+
+  let state: ResourceState<T> = LOADING
+  if (settled && settled.key === key && settled.attempt === attempt) {
+    state =
+      settled.status === 'success'
+        ? { status: 'success', data: settled.data, error: null }
+        : { status: 'error', data: null, error: settled.error }
+  }
   return { state, reload }
 }

@@ -36,7 +36,7 @@ function StatusBadge({ build }: { build: Build }) {
 
 function SpecificationSummary({ spec }: { spec: Specification }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+    <div className="grid gap-5 xl:grid-cols-[auto_minmax(0,1fr)]">
       <div className="rounded-md border border-accent-500/30 bg-accent-900/50 px-5 py-4">
         <p className="text-[11px] font-semibold tracking-wider text-accent-400 uppercase">Alert rule</p>
         <p className="mt-1 font-mono text-3xl font-semibold text-ink-100 tabular-nums">
@@ -74,7 +74,7 @@ function SpecificationSummary({ spec }: { spec: Specification }) {
         </div>
       </dl>
       {spec.acceptance_criteria.length > 0 && (
-        <div className="sm:col-span-2">
+        <div className="xl:col-span-2">
           <p className="text-xs text-ink-400">Acceptance criteria (from the Requirements Agent)</p>
           <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-ink-200 marker:text-ink-500">
             {spec.acceptance_criteria.map((criterion, i) => (

@@ -1,7 +1,6 @@
 import { createBrowserRouter, isRouteErrorResponse, Link, useRouteError } from 'react-router'
 import { FactoryPage } from '../features/factory/FactoryPage'
-import { TerraWatchPage } from '../features/terrawatch/TerraWatchPage'
-import { buttonClassName, EmptyState, ErrorState } from '../ui'
+import { buttonClassName, EmptyState, ErrorState, LoadingState } from '../ui'
 import { AppShell } from './AppShell'
 
 function RouteError() {
@@ -34,7 +33,15 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <FactoryPage /> },
-      { path: 'app/:buildId', element: <TerraWatchPage /> },
+      {
+        path: 'app/:buildId',
+        // Code-split: Leaflet and the dashboard load only when TerraWatch opens.
+        lazy: async () => {
+          const { TerraWatchPage } = await import('../features/terrawatch/TerraWatchPage')
+          return { Component: TerraWatchPage }
+        },
+        HydrateFallback: () => <LoadingState label="Loading TerraWatch…" />,
+      },
       { path: '*', element: <NotFound /> },
     ],
   },
