@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+
+/*
+ * TerraForge design tokens.
+ *
+ * Every token below is available both as a CSS variable (var(--color-ink-900))
+ * and as a Tailwind utility (bg-ink-900, text-ink-100, border-line, font-mono…).
+ * Use tokens instead of raw hex values in components. Only the shared
+ * foundation owner edits this file — request new tokens via FRONTEND_STATUS.md.
+ */
+@theme {
+  /* Neutral "ink" scale — dark slate shell */
+  --color-ink-950: #080b10; /* page background */
+  --color-ink-900: #0d1218; /* panel background */
+  --color-ink-850: #121922; /* raised surface, table header */
+  --color-ink-800: #18212c; /* hover / input background */
+  --color-ink-700: #243140; /* default border */
+  --color-ink-600: #344456; /* strong border, dividers on hover */
+  --color-ink-500: #5b6d80; /* disabled text, faint icons */
+  --color-ink-400: #8496a9; /* secondary text */
+  --color-ink-300: #a9b8c8; /* body text on dark */
+  --color-ink-200: #cdd7e1; /* emphasized body text */
+  --color-ink-100: #e8eef4; /* headings, primary text */
+
+  /* Brand accent — restrained teal */
+  --color-accent-300: #7ee0cf;
+  --color-accent-400: #3fcfb8;
+  --color-accent-500: #1fb39c;
+  --color-accent-600: #148a79;
+  --color-accent-900: #0b2e2a; /* tinted background behind accent text */
+
+  /* Semantic states (always pair with an icon or text, never colour alone) */
+  --color-success-400: #4ade80;
+  --color-success-900: #0f2a1a;
+  --color-warning-400: #f5b544;
+  --color-warning-900: #2e2310;
+  --color-danger-400: #f87171;
+  --color-danger-900: #2f1414;
+  --color-info-400: #60a5fa;
+  --color-info-900: #0f1f36;
+
+  /* AI vs deterministic pipeline stages */
+  --color-agent-400: #a78bfa;
+  --color-agent-900: #1f1836;
+
+  /* NDVI change ramp (diverging, colour-blind friendly-ish: orange ↔ teal) */
+  --color-ndvi-decline-strong: #d9534f;
+  --color-ndvi-decline: #f0a04b;
+  --color-ndvi-stable: #8a9aab;
+  --color-ndvi-gain: #3fb5a3;
+  --color-ndvi-unknown: #4a5568;
+
+  /* Typography — system fallbacks until fonts are bundled */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-panel: 0.625rem;
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-line: var(--color-ink-700);
+  --color-line-strong: var(--color-ink-600);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-ink-950);
+    color: var(--color-ink-200);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01', 'tnum';
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+  }
+
+  #root {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-ink-100);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-400);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent-600);
+    color: white;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Leaflet containers inherit the dark shell instead of white flashes. */
+.leaflet-container {
+  background: var(--color-ink-900);
+  font-family: var(--font-sans);
+}
