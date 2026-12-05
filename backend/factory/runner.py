@@ -11,6 +11,8 @@ def fixed_cases(threshold):
                  later=earlier - threshold, expected_alert=True),
         TestCase(description="Decline below threshold", earlier=0,
                  later=-threshold / 2, expected_alert=False),
+        TestCase(description="Reference decline of 0.15", earlier=0.5,
+                 later=0.35, expected_alert=threshold <= 0.15),
         TestCase(description="Vegetation increases", earlier=-0.25,
                  later=0.25, expected_alert=False),
         TestCase(description="Unchanged vegetation", earlier=0.5,
@@ -33,4 +35,9 @@ def run(evaluate, threshold, generated_cases):
                 "passed": actual_alert == case.expected_alert
                 and math.isclose(actual_delta, expected_delta, abs_tol=1e-12),
             })
-    return {"passed": all(result["passed"] for result in results), "results": results}
+    passed = sum(result["passed"] for result in results)
+    return {
+        "passed": passed == len(results),
+        "summary": {"total": len(results), "passed": passed, "failed": len(results) - passed},
+        "results": results,
+    }

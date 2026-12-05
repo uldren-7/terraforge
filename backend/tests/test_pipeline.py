@@ -97,3 +97,25 @@ def test_incomplete_requirements_fail_the_build(api, monkeypatch):
     assert detail["status"] == "failed"
     assert "complete structured response" in detail["error"]
     assert detail["artifacts"] == {}
+
+
+def test_runner_reports_faulty_generated_rule(api, tmp_path, monkeypatch):
+    template = tmp_path / "faulty_rule.tmpl"
+    template.write_text(
+        "def evaluate(earlier, later):\n"
+        "    delta = later - earlier\n"
+        "    return -delta, delta < -{threshold}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(pipeline.generator, "TEMPLATE", template)
+    build_id = build(api, 0.10)
+    detail = api.get(f"/api/build/{build_id}").json()
+    assert detail["status"] == "failed"
+    report = detail["qa_results"]
+    assert detail["artifacts"]["qa_results.json"] == report
+    assert report["summary"] == {"total": 7, "passed": 1, "failed": 6}
+    boundary = next(row for row in report["results"] if row["description"] == "Inclusive boundary")
+    assert boundary["expected_alert"] is True and boundary["actual_alert"] is False
+    assert boundary["expected_delta"] == -0.10 and boundary["actual_delta"] == 0.10
+    assert not boundary["passed"]
+    assert api.get(f"/api/app/{build_id}").status_code == 409

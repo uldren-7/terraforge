@@ -27,6 +27,11 @@
     },
     "qa_results": {
       "passed": true,
+      "summary": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0
+      },
       "results": [
         {
           "description": "Inclusive boundary",
@@ -48,6 +53,17 @@
           "expected_delta": -0.05,
           "actual_delta": -0.05,
           "actual_alert": false,
+          "passed": true
+        },
+        {
+          "description": "Reference decline of 0.15",
+          "earlier": 0.5,
+          "later": 0.35,
+          "expected_alert": true,
+          "source": "fixed",
+          "expected_delta": -0.15000000000000002,
+          "actual_delta": -0.15000000000000002,
+          "actual_alert": true,
           "passed": true
         },
         {
@@ -135,6 +151,11 @@
       ],
       "qa_results.json": {
         "passed": true,
+        "summary": {
+          "total": 7,
+          "passed": 7,
+          "failed": 0
+        },
         "results": [
           {
             "description": "Inclusive boundary",
@@ -156,6 +177,17 @@
             "expected_delta": -0.05,
             "actual_delta": -0.05,
             "actual_alert": false,
+            "passed": true
+          },
+          {
+            "description": "Reference decline of 0.15",
+            "earlier": 0.5,
+            "later": 0.35,
+            "expected_alert": true,
+            "source": "fixed",
+            "expected_delta": -0.15000000000000002,
+            "actual_delta": -0.15000000000000002,
+            "actual_alert": true,
             "passed": true
           },
           {

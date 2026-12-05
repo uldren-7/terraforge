@@ -60,7 +60,8 @@ Poll build status roughly every second until `completed` or `failed`.
 The intermediate states are `pending`, `generating_requirements`,
 `generating_application`, `generating_tests`, and `running_tests`.
 Fast builds can advance between polls. Each QA result includes the case
-inputs, expected and actual alert and delta, source, and pass/fail.
+inputs, expected and actual alert and delta, source, and pass/fail. New builds
+include total, passed and failed counts under `qa_results.summary`.
 
 Errors use FastAPI's `detail` field. Unknown IDs return 404. Configuration
 and analysis return 409 for builds without successful QA. Analysis also
