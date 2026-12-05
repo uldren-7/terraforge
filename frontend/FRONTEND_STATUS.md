@@ -168,3 +168,21 @@ Verification actually run (mock mode, 1440×900, `npm run dev:mock`):
 - `[mock:fail]` build → Test Runner failed, failing row highlighted, Rebuild shown, TerraWatch locked. Console clean.
 
 Not verified: real backend timing/statuses, real agent output, real QA failures, CORS/proxy against a running FastAPI server.
+
+## 11. TerraWatch UI (Codex, `feature/frontend-terrawatch`, 16:49 JST)
+
+### Codex TerraWatch handoff
+
+- Branch: `feature/frontend-terrawatch`, based on `feature/frontend` at `1899e9c`.
+- Implemented build-specific dashboard, point map and layer controls, image panels, zone KPIs, inspection table, provenance and error states in `src/features/terrawatch/TerraWatchPage.tsx`.
+- `npm run build`: passed, with Vite's chunk-size warning. `npm run lint`: passed with six existing shared-file warnings. `git diff --check`: passed.
+- Mock browser checks: 0.10 build showed 2 flags, 0.20 showed 1, null data displayed as insufficient, and unknown build showed a retryable error. Map controls and hard-refresh navigation were exercised.
+- Real backend and satellite integration remain unverified. Missing-image and responsive behavior were implemented but not independently exercised. Browser console was not inspected. Okutama preview assets were not used because they are unrelated to the build analysis.
+- Next: integrate the factory branch and real analysis with the team; verify real image URLs, provenance, coverage and end-to-end behavior.
+
+### Integration notes — TerraWatch
+
+- The dashboard uses the shared `api.getAnalysis(buildId, signal)` and `Analysis` types. Mock mode uses `npm run dev:mock`; use `npm run dev` for the backend via the existing Vite proxy, or configure `VITE_API_BASE_URL` for the public API origin. Restart Vite after changing environment values. A failed real request does not switch to mock data.
+- `GET /api/analysis/{build_id}` must return the matching `build_id`, observations, cells, counts and generated threshold defined in `src/lib/types.ts`. `inspection_alert` is authoritative; null indicates insufficient data. Image paths are frontend-relative or absolute URLs, per the current contract.
+- The map displays cell points, with no raster overlays because the contract does not supply image bounds. Observation images are displayed separately. Coverage fractions, mask details and an NDVI raster are not in the present contract. Coordinate any contract additions with the shared frontend owner.
+- Current frontend development checks use synthetic fixtures only. The backend and satellite owners should exercise their real responses, image URLs, provenance, and both threshold builds during integration.
