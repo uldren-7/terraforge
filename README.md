@@ -43,6 +43,8 @@ dataset. A real build request verifies both OpenAI calls.
 
 ## Frontend contract
 
+[Example JSON responses for all five endpoints](docs/api-examples.json) come from an illustrative Osaka dataset and simulated agent replies.
+
 The development API listens on port 8000. Local Vite origins on port 5173
 are allowed by default.
 

@@ -1,0 +1,268 @@
+{
+  "GET /health": {
+    "status": "ok",
+    "openai_configured": true,
+    "dataset_present": true
+  },
+  "POST /api/build": {
+    "id": "784c85ac-14f3-4c88-a9c3-0c6223dbf095",
+    "status": "pending"
+  },
+  "GET /api/build/{id}": {
+    "id": "784c85ac-14f3-4c88-a9c3-0c6223dbf095",
+    "status": "completed",
+    "error": null,
+    "specification": {
+      "app_name": "TerraWatch",
+      "region": "Osaka",
+      "data_source": "sentinel-2",
+      "analysis_type": "ndvi_change",
+      "decline_threshold": 0.1,
+      "features": [
+        "inspection_alerts"
+      ],
+      "acceptance_criteria": [
+        "Flag qualifying decline."
+      ]
+    },
+    "qa_results": {
+      "passed": true,
+      "results": [
+        {
+          "description": "Inclusive boundary",
+          "earlier": 0.0,
+          "later": -0.1,
+          "expected_alert": true,
+          "source": "fixed",
+          "expected_delta": -0.1,
+          "actual_delta": -0.1,
+          "actual_alert": true,
+          "passed": true
+        },
+        {
+          "description": "Decline below threshold",
+          "earlier": 0.0,
+          "later": -0.05,
+          "expected_alert": false,
+          "source": "fixed",
+          "expected_delta": -0.05,
+          "actual_delta": -0.05,
+          "actual_alert": false,
+          "passed": true
+        },
+        {
+          "description": "Vegetation increases",
+          "earlier": -0.25,
+          "later": 0.25,
+          "expected_alert": false,
+          "source": "fixed",
+          "expected_delta": 0.5,
+          "actual_delta": 0.5,
+          "actual_alert": false,
+          "passed": true
+        },
+        {
+          "description": "Unchanged vegetation",
+          "earlier": 0.5,
+          "later": 0.5,
+          "expected_alert": false,
+          "source": "fixed",
+          "expected_delta": 0.0,
+          "actual_delta": 0.0,
+          "actual_alert": false,
+          "passed": true
+        },
+        {
+          "description": "Maximum possible decline",
+          "earlier": 1.0,
+          "later": -1.0,
+          "expected_alert": true,
+          "source": "fixed",
+          "expected_delta": -2.0,
+          "actual_delta": -2.0,
+          "actual_alert": true,
+          "passed": true
+        },
+        {
+          "description": "Decline by 0.15",
+          "earlier": 0.5,
+          "later": 0.35,
+          "expected_alert": true,
+          "source": "agent",
+          "expected_delta": -0.15000000000000002,
+          "actual_delta": -0.15000000000000002,
+          "actual_alert": true,
+          "passed": true
+        }
+      ]
+    },
+    "artifacts": {
+      "requirements.json": {
+        "app_name": "TerraWatch",
+        "region": "Osaka",
+        "data_source": "sentinel-2",
+        "analysis_type": "ndvi_change",
+        "decline_threshold": 0.1,
+        "features": [
+          "inspection_alerts"
+        ],
+        "acceptance_criteria": [
+          "Flag qualifying decline."
+        ]
+      },
+      "app_config.json": {
+        "build_id": "784c85ac-14f3-4c88-a9c3-0c6223dbf095",
+        "app_name": "TerraWatch",
+        "region": "Osaka",
+        "data_source": "sentinel-2",
+        "analysis_type": "ndvi_change",
+        "decline_threshold": 0.1,
+        "features": [
+          "inspection_alerts"
+        ],
+        "acceptance_criteria": [
+          "Flag qualifying decline."
+        ]
+      },
+      "vegetation_rule.py": "from math import isclose\n\nDECLINE_THRESHOLD = 0.1\n\n\ndef evaluate(earlier, later):\n    delta = later - earlier\n    cutoff = -DECLINE_THRESHOLD\n    # Relative tolerance handles subtraction noise at an inclusive threshold.\n    alert = delta < cutoff or isclose(delta, cutoff, rel_tol=1e-12, abs_tol=0.0)\n    return delta, alert\n",
+      "test_cases.json": [
+        {
+          "description": "Decline by 0.15",
+          "earlier": 0.5,
+          "later": 0.35,
+          "expected_alert": true
+        }
+      ],
+      "qa_results.json": {
+        "passed": true,
+        "results": [
+          {
+            "description": "Inclusive boundary",
+            "earlier": 0.0,
+            "later": -0.1,
+            "expected_alert": true,
+            "source": "fixed",
+            "expected_delta": -0.1,
+            "actual_delta": -0.1,
+            "actual_alert": true,
+            "passed": true
+          },
+          {
+            "description": "Decline below threshold",
+            "earlier": 0.0,
+            "later": -0.05,
+            "expected_alert": false,
+            "source": "fixed",
+            "expected_delta": -0.05,
+            "actual_delta": -0.05,
+            "actual_alert": false,
+            "passed": true
+          },
+          {
+            "description": "Vegetation increases",
+            "earlier": -0.25,
+            "later": 0.25,
+            "expected_alert": false,
+            "source": "fixed",
+            "expected_delta": 0.5,
+            "actual_delta": 0.5,
+            "actual_alert": false,
+            "passed": true
+          },
+          {
+            "description": "Unchanged vegetation",
+            "earlier": 0.5,
+            "later": 0.5,
+            "expected_alert": false,
+            "source": "fixed",
+            "expected_delta": 0.0,
+            "actual_delta": 0.0,
+            "actual_alert": false,
+            "passed": true
+          },
+          {
+            "description": "Maximum possible decline",
+            "earlier": 1.0,
+            "later": -1.0,
+            "expected_alert": true,
+            "source": "fixed",
+            "expected_delta": -2.0,
+            "actual_delta": -2.0,
+            "actual_alert": true,
+            "passed": true
+          },
+          {
+            "description": "Decline by 0.15",
+            "earlier": 0.5,
+            "later": 0.35,
+            "expected_alert": true,
+            "source": "agent",
+            "expected_delta": -0.15000000000000002,
+            "actual_delta": -0.15000000000000002,
+            "actual_alert": true,
+            "passed": true
+          }
+        ]
+      }
+    }
+  },
+  "GET /api/app/{id}": {
+    "build_id": "784c85ac-14f3-4c88-a9c3-0c6223dbf095",
+    "app_name": "TerraWatch",
+    "region": "Osaka",
+    "data_source": "sentinel-2",
+    "analysis_type": "ndvi_change",
+    "decline_threshold": 0.1,
+    "features": [
+      "inspection_alerts"
+    ],
+    "acceptance_criteria": [
+      "Flag qualifying decline."
+    ]
+  },
+  "GET /api/analysis/{id}": {
+    "region": "Osaka Demo Region",
+    "region_aliases": [
+      "Osaka"
+    ],
+    "data_source": "sentinel-2",
+    "illustrative": true,
+    "grid_id": "test-grid",
+    "earlier": {
+      "product_id": "test-1",
+      "acquired_on": "2026-07-01",
+      "provenance_url": "https://example.test/illustrative",
+      "image_url": "/illustrative.png"
+    },
+    "later": {
+      "product_id": "test-2",
+      "acquired_on": "2026-08-01",
+      "provenance_url": "https://example.test/illustrative",
+      "image_url": "/illustrative.png"
+    },
+    "build_id": "784c85ac-14f3-4c88-a9c3-0c6223dbf095",
+    "decline_threshold": 0.1,
+    "cells": [
+      {
+        "id": "a",
+        "latitude": 34.6,
+        "longitude": 135.5,
+        "earlier_ndvi": 0.5,
+        "later_ndvi": 0.35,
+        "delta_ndvi": -0.15000000000000002,
+        "inspection_alert": true
+      },
+      {
+        "id": "b",
+        "latitude": 34.7,
+        "longitude": 135.5,
+        "earlier_ndvi": 0.5,
+        "later_ndvi": null,
+        "delta_ndvi": null,
+        "inspection_alert": null
+      }
+    ],
+    "valid_cell_count": 1,
+    "alert_count": 1
+  }
+}
