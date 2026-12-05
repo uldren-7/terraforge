@@ -118,6 +118,11 @@ Source: `origin/feature/factory` — `backend/main.py`, `schemas.py`, `analysis.
 3. A rendered NDVI change-map image (not in contract; the change map can be drawn from `cells[].delta_ndvi`).
 4. Final region name (backend matches the spec region against `region` + `region_aliases`), real dates, product IDs, image filenames and licence/attribution text.
 
+### Real Okutama preview assets (ported 16:31 from Member 1's commit 0633875)
+- `frontend/public/okutama/{before_rgb,after_rgb,before_ndvi,after_ndvi,ndvi_change}.png` and `frontend/src/data/okutama-statistics.json` (real Sentinel-2 L2A, tile T54SUE, 2026-09-20 → 2026-11-07, bbox W138.99 S35.785 E139.04 N35.825).
+- These are a **forest archive preview, not the build's analysis**: they are not returned by `/api/analysis`, show 0 declining pixels, and SCL cloud masking failed (see `important_limitation`). Show them only as a clearly labelled preview with that limitation; never as the build's inspection result.
+- RGB images are 461×453 and NDVI/change images ~1423×1233, so they are not pixel-identical. The bbox above can serve as Leaflet `ImageOverlay` bounds `[[35.785, 138.99], [35.825, 139.04]]` if all five share it (confirm with Member 3).
+
 ## 7. Design tokens (`src/styles/index.css`)
 
 Tailwind v4 `@theme`: every token is a CSS variable **and** a utility (`bg-ink-900`, `text-accent-400`, `border-line`, `rounded-panel`, `shadow-panel`, `font-mono`).
@@ -132,6 +137,7 @@ Dependencies available: `react` 19, `react-router` 8, `leaflet` 1.9 + `react-lea
 
 ## 8. Requests / handoff log
 
+- 16:31 Team decision (Member 2): **this TypeScript `frontend/` is canonical.** Member 1's JS `frontend/` on `feature/factory` (0633875) is superseded; at merge, `frontend/` conflicts resolve to ours. Its Okutama assets were ported (see §6). Codex: `git merge feature/frontend` in your worktree to receive them.
 - _(Codex: add requests for shared changes here — file, what, why.)_
 
 ## 9. Known issues / next steps
