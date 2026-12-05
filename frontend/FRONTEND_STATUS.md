@@ -155,3 +155,10 @@ Dependencies available: `react` 19, `react-router` 8, `leaflet` 1.9 + `react-lea
 - Mock browser checks: 0.10 build showed 2 flags, 0.20 showed 1, null data displayed as insufficient, and unknown build showed a retryable error. Map controls and hard-refresh navigation were exercised.
 - Real backend and satellite integration remain unverified. Missing-image and responsive behavior were implemented but not independently exercised. Browser console was not inspected. Okutama preview assets were not used because they are unrelated to the build analysis.
 - Next: integrate the factory branch and real analysis with the team; verify real image URLs, provenance, coverage and end-to-end behavior.
+
+### Integration notes — TerraWatch
+
+- The dashboard uses the shared `api.getAnalysis(buildId, signal)` and `Analysis` types. Mock mode uses `npm run dev:mock`; use `npm run dev` for the backend via the existing Vite proxy, or configure `VITE_API_BASE_URL` for the public API origin. Restart Vite after changing environment values. A failed real request does not switch to mock data.
+- `GET /api/analysis/{build_id}` must return the matching `build_id`, observations, cells, counts and generated threshold defined in `src/lib/types.ts`. `inspection_alert` is authoritative; null indicates insufficient data. Image paths are frontend-relative or absolute URLs, per the current contract.
+- The map displays cell points, with no raster overlays because the contract does not supply image bounds. Observation images are displayed separately. Coverage fractions, mask details and an NDVI raster are not in the present contract. Coordinate any contract additions with the shared frontend owner.
+- Current frontend development checks use synthetic fixtures only. The backend and satellite owners should exercise their real responses, image URLs, provenance, and both threshold builds during integration.
