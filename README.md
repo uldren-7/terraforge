@@ -7,9 +7,23 @@ using OpenAI, then Python runs those cases and independent boundary checks
 against the generated rule. The analysis endpoint applies that same rule to
 aligned cached NDVI values.
 
+The included TerraWatch dataset covers Ganmaru, Japan. Of 2,126 locations
+with valid readings on both dates, 357 meet an NDVI decline threshold of
+0.10 and 134 meet a threshold of 0.20. A field team can use these flags to
+prioritize inspections.
+
 ## Run locally
 
-From the repository root, with Python 3.13 and uv installed:
+The verified setup uses Python 3.13, uv, Node.js 24, and npm. Live generation
+requires an OpenAI API key with access to a model that supports Structured
+Outputs. The processed satellite data and weather estimates are included.
+
+```sh
+git clone https://github.com/uldren-7/terraforge.git
+cd terraforge
+```
+
+Create the backend environment from the repository root:
 
 ```sh
 uv venv --python 3.13 .venv
@@ -36,8 +50,7 @@ curl -s http://127.0.0.1:8000/api/build \
   -d '{"request":"Build TerraWatch for Ganmaru. Compare two satellite observations and flag declines in NDVI of at least 0.10. Include imagery comparison, change map, and inspection alerts."}'
 ```
 
-Repeat with 0.20 and use each returned build ID to compare alert counts. A useful
-demo dataset contains at least one paired decline between those thresholds.
+Repeat with 0.20 and use each returned build ID to compare alert counts.
 The tests substitute the agent responses and use a temporary illustrative
 dataset. A real build request verifies both OpenAI calls.
 
@@ -78,8 +91,7 @@ display stretch on both dates. Declines are indicators for inspection.
 
 To reproduce the cache from the original archive, run
 `uv run --no-project --python 3.13 --with rasterio --with numpy --with pillow scripts/prepare_ganmaru.py /path/to/raw.zip`.
-The older Okutama imagery remains available as a separately labeled preview
-when a requested dataset is unavailable.
+The dashboard also includes a separately labeled reference archive for Okutama.
 
 ## Frontend contract
 
@@ -150,8 +162,7 @@ The following is a wire-format example with illustrative values:
 
 Use `illustrative: false` only for a verified satellite-derived export.
 Serve the images from the frontend or use absolute URLs. The backend passes
-those URLs to the dashboard. The frontend and data teammates should confirm
-these proposed contracts, including any overlay bounds needed by Leaflet.
+those URLs to the dashboard. The dashboard positions map markers using each cell’s latitude and longitude.
 
 ## Backend layout
 
