@@ -8,7 +8,7 @@ _Last updated: 5 Dec 2026, 16:30 JST, by Claude Code. Do not include secrets. Re
 |---|---|
 | Shared foundation | **Done, verified** (build, lint, browser smoke test in mock + live-without-backend) |
 | Branch | `feature/frontend` (based on `main` @ 25e9672). Not pushed. |
-| Factory UI (`src/features/factory/`) | Minimal working entry point only. Full UI: Claude Code on `feature/frontend-factory` |
+| Factory UI (`src/features/factory/`) | **Done in mock mode, verified** on `feature/frontend-factory` (see §10). Not yet run against the real backend. |
 | TerraWatch UI (`src/features/terrawatch/`) | Minimal working entry point only. Full UI: Codex on `feature/frontend-terrawatch` |
 | Real backend integration | **Not yet exercised.** Backend lives on `origin/feature/factory`; needs a teammate's `OPENAI_API_KEY` and `data/observations.json` to run a real build. |
 | Real satellite assets | **Not yet available** (Member 3). |
@@ -146,3 +146,25 @@ Dependencies available: `react` 19, `react-router` 8, `leaflet` 1.9 + `react-lea
 - Next (Codex, `feature/frontend-terrawatch`): TerraWatch dashboard per project context §8.4 adapted to the cell contract above.
 - Integration: run backend from `feature/factory` with a teammate's key + dataset; verify CORS/proxy, real status timing, real QA output, 0.10 vs 0.20 behaviour change.
 - Lint warnings only (see §2). Fonts not bundled.
+
+## 10. Factory UI (Claude Code, `feature/frontend-factory`, 16:40 JST)
+
+Files (all in `src/features/factory/`): `FactoryPage.tsx` (container), `PromptPanel.tsx`, `PipelinePanel.tsx`, `pipeline.ts` (stage derivation), `BuildOverview.tsx`, `QaResultsPanel.tsx`, `ArtifactsPanel.tsx`, `BuildHistoryPanel.tsx`, `FactoryIntro.tsx`, `useBuildHistory.ts`, `samplePrompts.ts`.
+
+Behaviour:
+- Active build lives in the URL: `/?build=<id>`. Without the param the factory reopens the newest build from this tab's session history, so TerraWatch's "Back to factory" (`/`) returns to the last build.
+- Pipeline: 4 stages derived only from backend `status` + which artifacts exist (`pipeline.ts`). AI vs deterministic badges. Failed builds mark the first stage whose output is missing (or Test Runner if all exist). No timers.
+- Overview: alert rule (ΔNDVI ≤ −threshold), region, data source, features, acceptance criteria; failed → backend `error` + Rebuild; poll error/timeout → resume. "Observed build time" is browser-measured and only shown for builds this tab watched running.
+- QA: every executed check with source (baseline vs QA Agent), inputs, expected vs actual alert and delta, pass/fail; failed rows highlighted. Shows "proposed, not executed" when only `test_cases.json` exists.
+- Artifacts: tabs for each file present; read-only `<pre>`, never executed.
+- History (sessionStorage): threshold per build with "(was 0.10)" change marker, check counts, Open link for completed builds.
+- Sample prompts are self-contained and name Osaka (the Requirements Agent sees no previous build, and the backend matches region against dataset `region`/`region_aliases`).
+
+Verification actually run (mock mode, 1440×900, `npm run dev:mock`):
+- `npm run build` passes; `npm run lint` 0 errors.
+- 0.10 build → all 4 stages done, 7/7 checks, rule `DECLINE_THRESHOLD = 0.1`, Open TerraWatch works.
+- 0.20 revision → history shows "threshold 0.20 (was 0.10)", 0.15 reference case flips to No alert, rule shows `0.2`.
+- TerraWatch → nav "Factory" → returns to the 0.20 build. `/?build=stale-build-id` → "Could not load this build" + retry + hint.
+- `[mock:fail]` build → Test Runner failed, failing row highlighted, Rebuild shown, TerraWatch locked. Console clean.
+
+Not verified: real backend timing/statuses, real agent output, real QA failures, CORS/proxy against a running FastAPI server.

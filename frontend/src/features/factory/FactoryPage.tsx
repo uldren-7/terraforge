@@ -1,38 +1,71 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, Sparkles } from 'lucide-react'
-import { Link } from 'react-router'
-import { routes } from '../../app/routes'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api } from '../../lib/api'
 import { toErrorMessage } from '../../lib/errors'
-import { BUILD_REQUEST_MAX_LENGTH } from '../../lib/types'
+import { isTerminalStatus } from '../../lib/types'
 import { useBuildPolling } from '../../lib/useBuildPolling'
-import { MOCK_PROMPT_010 } from '../../mocks/fixtures'
-import { Badge, Button, buttonClassName, ErrorState, LoadingState, PageHeader, Panel } from '../../ui'
+import { ErrorState, LoadingState, PageHeader, Panel } from '../../ui'
+import { ArtifactsPanel } from './ArtifactsPanel'
+import { BuildHistoryPanel } from './BuildHistoryPanel'
+import { BuildOverview } from './BuildOverview'
+import { FactoryIntro } from './FactoryIntro'
+import { PipelinePanel } from './PipelinePanel'
+import { PromptPanel } from './PromptPanel'
+import { QaResultsPanel } from './QaResultsPanel'
+import { SAMPLE_PROMPTS } from './samplePrompts'
+import { useBuildHistory, type BuildHistoryEntry } from './useBuildHistory'
+
+const BUILD_PARAM = 'build'
 
 /**
- * FOUNDATION ENTRY POINT — owned by Claude Code (src/features/factory/).
- * Minimal working flow to prove the shared foundation end to end:
- * prompt → POST /api/build → poll GET /api/build/{id} → Open TerraWatch.
- * The full factory UI (pipeline, artifacts, QA evidence) replaces this.
+ * TerraForge factory screen. The active build ID lives in the URL
+ * (`/?build=<id>`) so refresh and back-navigation from TerraWatch keep it;
+ * without a param we reopen the most recent build from this session.
  */
 export function FactoryPage() {
-  const [prompt, setPrompt] = useState(MOCK_PROMPT_010)
-  const [buildId, setBuildId] = useState<string | null>(null)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const history = useBuildHistory()
+  const activeId = searchParams.get(BUILD_PARAM) ?? history.entries[0]?.id ?? null
+  const activeEntry = history.entries.find((e) => e.id === activeId)
+
+  const [prompt, setPrompt] = useState(() => activeEntry?.prompt ?? SAMPLE_PROMPTS[0].prompt)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const { build, error: pollError, isPolling, retry } = useBuildPolling(buildId)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const { build, error: pollError, isPolling, timedOut, retry } = useBuildPolling(activeId)
 
-  const trimmed = prompt.trim()
-  const isBusy = isSubmitting || isPolling
+  // Only time builds whose non-terminal states we actually observed in this tab.
+  const sawRunning = useRef<string | null>(null)
+  const { update } = history
+  useEffect(() => {
+    if (!build) return
+    if (!isTerminalStatus(build.status)) {
+      sawRunning.current = build.id
+      update(build.id, { status: build.status })
+      return
+    }
+    const qa = build.qa_results
+    update(build.id, {
+      status: build.status,
+      threshold: build.specification?.decline_threshold,
+      passedChecks: qa ? (qa.summary?.passed ?? qa.results.filter((r) => r.passed).length) : undefined,
+      totalChecks: qa ? (qa.summary?.total ?? qa.results.length) : undefined,
+      ...(sawRunning.current === build.id ? { finishedAt: Date.now() } : {}),
+    })
+    if (sawRunning.current === build.id) sawRunning.current = null
+  }, [build, update])
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault()
+  const isBuildRunning = activeId !== null && (build ? !isTerminalStatus(build.status) : isPolling)
+  const isBusy = isSubmitting || isBuildRunning
+
+  async function startBuild(request: string) {
+    const trimmed = request.trim()
     if (!trimmed || isBusy) return
     setIsSubmitting(true)
     setSubmitError(null)
     try {
       const created = await api.createBuild(trimmed)
-      setBuildId(created.id)
+      history.add({ id: created.id, prompt: trimmed, submittedAt: Date.now(), status: created.status })
+      setSearchParams({ [BUILD_PARAM]: created.id })
     } catch (error) {
       setSubmitError(toErrorMessage(error))
     } finally {
@@ -40,55 +73,79 @@ export function FactoryPage() {
     }
   }
 
+  function selectEntry(entry: BuildHistoryEntry) {
+    setPrompt(entry.prompt)
+    setSubmitError(null)
+    setSearchParams({ [BUILD_PARAM]: entry.id })
+  }
+
+  function clearHistory() {
+    history.clear()
+    setSearchParams({})
+  }
+
+  const elapsedMs =
+    activeEntry?.finishedAt !== undefined ? activeEntry.finishedAt - activeEntry.submittedAt : null
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Earth Observation Software Factory"
-        title="Describe the monitoring app your customer needs"
-        description="TerraForge turns a customer request into a tested satellite-intelligence application."
+        title="Turn a customer request into a tested monitoring app"
+        description="TerraForge assembles reusable satellite-analysis components into a customer-specific TerraWatch application, with AI-assisted specification and QA and deterministic generation and testing."
       />
 
-      <Panel title="Customer request">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <label htmlFor="prompt" className="sr-only">
-            Customer request
-          </label>
-          <textarea
-            id="prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            maxLength={BUILD_REQUEST_MAX_LENGTH}
-            rows={4}
-            className="w-full resize-y rounded-md border border-line bg-ink-950 p-3 text-sm leading-6 text-ink-100 placeholder:text-ink-500 focus:border-accent-500"
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <PromptPanel prompt={prompt} onPromptChange={setPrompt} onSubmit={() => startBuild(prompt)} isBusy={isBusy} />
+          <PipelinePanel build={activeId ? build : null} />
+          <BuildHistoryPanel
+            entries={history.entries}
+            activeId={activeId}
+            onSelect={selectEntry}
+            onClear={clearHistory}
           />
-          <div className="flex items-center justify-end">
-            <Button type="submit" isLoading={isBusy} disabled={!trimmed} icon={<Sparkles className="size-4" aria-hidden />}>
-              Generate application
-            </Button>
-          </div>
-        </form>
-      </Panel>
+        </div>
 
-      <Panel title="Build">
-        {submitError && <ErrorState title="Could not start the build." error={submitError} />}
-        {pollError && <ErrorState title="Lost contact with the build." error={pollError} onRetry={retry} />}
-        {!buildId && !submitError && <p className="text-sm text-ink-400">No build yet.</p>}
-        {buildId && !build && !pollError && <LoadingState label="Waiting for build status…" />}
-        {build && (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="font-mono text-xs text-ink-400">{build.id}</span>
-            <Badge tone={build.status === 'completed' ? 'success' : build.status === 'failed' ? 'danger' : 'info'}>
-              {build.status}
-            </Badge>
-            {build.error && <span className="text-danger-400">{build.error}</span>}
-            {build.status === 'completed' && (
-              <Link to={routes.terraWatch(build.id)} className={buttonClassName('primary', 'sm', 'ml-auto')}>
-                Open TerraWatch <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            )}
-          </div>
-        )}
-      </Panel>
+        <div className="flex min-w-0 flex-col gap-6">
+          {submitError && <ErrorState title="Could not start the build." error={submitError} />}
+
+          {!activeId && <FactoryIntro />}
+
+          {activeId && !build && (
+            <Panel title="Generated application">
+              {pollError ? (
+                <ErrorState
+                  title="Could not load this build."
+                  error={pollError}
+                  onRetry={retry}
+                >
+                  <p className="mt-1 text-xs text-ink-400">
+                    If the backend restarted, earlier builds may be gone. Generate a new build instead.
+                  </p>
+                </ErrorState>
+              ) : (
+                <LoadingState label="Waiting for the build API…" />
+              )}
+            </Panel>
+          )}
+
+          {build && build.id === activeId && (
+            <>
+              <BuildOverview
+                build={build}
+                elapsedMs={elapsedMs}
+                pollError={pollError}
+                timedOut={timedOut}
+                onRetryPolling={retry}
+                onRebuild={() => startBuild(activeEntry?.prompt ?? prompt)}
+              />
+              <QaResultsPanel build={build} />
+              <ArtifactsPanel build={build} />
+            </>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
