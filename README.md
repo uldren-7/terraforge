@@ -55,7 +55,7 @@ Open http://127.0.0.1:5173. Submit a request, inspect the generated specificatio
 rule and QA cases, then select **Open TerraWatch** on the completed build.
 Each application URL contains the build ID and can be reopened on the same
 backend. The dashboard reads that build’s configuration and analysis.
-Set `VITE_API_URL` to override the local backend address.
+Set `VITE_API_BASE_URL` to override the local backend address.
 
 ## Ganmaru demo dataset
 

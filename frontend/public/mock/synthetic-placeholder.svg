@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <pattern id="hatch" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="16" height="16" fill="#121922"/>
+      <line x1="0" y1="0" x2="0" y2="16" stroke="#243140" stroke-width="6"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="400" fill="url(#hatch)"/>
+  <rect x="150" y="160" width="340" height="80" rx="8" fill="#080b10" stroke="#f5b544" stroke-opacity="0.5"/>
+  <text x="320" y="196" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18" font-weight="600" fill="#f5b544">SYNTHETIC PLACEHOLDER</text>
+  <text x="320" y="222" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#a9b8c8">Mock mode · not satellite imagery</text>
+</svg>
