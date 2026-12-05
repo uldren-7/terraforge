@@ -1,97 +1,80 @@
 # TerraForge
 
-TerraForge builds reusable satellite apps for agricultural teams, restoration teams, and reservoir operators. The
-Requirements Agent extracts a specification using OpenAI. Python generates an
-app configuration and an executable alert rule. The QA Agent proposes cases
-using OpenAI, then Python runs those cases and independent boundary checks
-against the generated rule. The analysis endpoint applies that same rule to
-aligned Sentinel-2 observations. Each successful build keeps its input data, imagery,
-rule, and test evidence and produces a downloadable application.
+TerraForge is a software factory for teams that turn satellite observations into customer apps. A solutions engineer describes who needs an app, where they work, and what should trigger action. TerraForge generates a rule, tests it, and delivers an app the customer can reopen when new imagery arrives.
 
-The included TerraWatch dataset covers Ganmaru, Japan. Of 2,126 locations
-with valid readings on both dates, 357 meet an NDVI decline threshold of
-0.10 and 134 meet a threshold of 0.20. A field team can use these flags to
-prioritize inspections.
+A reservoir operator, for example, can ask for the five shoreline sectors most in need of a check. The operator can then change the observation dates, see where mapped water has receded, and leave a follow-up for the next visit. The engineer builds the workflow once. The operator runs it whenever there is a new decision to make.
 
-## Work with new dates in the same app
+[Run locally](#run-locally) · [Try the shoreline walkthrough](#try-the-shoreline-walkthrough) · [See how the factory works](#how-the-factory-works)
 
-Open a generated vegetation comparison app and enter an **Earlier date** and a **Later date** under **Compare observation dates**. **Fetch observations** retrieves imagery for the saved site, applies the original tested rule, and updates the map, inspection list and requested weather. Exact dates are the default. Enable **Allow usable observations within 7 days** to search near each date. The resulting acquisition dates and source products appear in the app. If imagery is unavailable, try different dates. **Displayed comparison** reopens the original or a saved result. Each saved result also has a link you can bookmark.
+## Goal and scope
 
-For repeat work, the factory supports two additional customer workflows. Select **Shoreline operations** or **Seasonal field visits** on the factory screen, or describe your own audience, site, threshold, cutoff date and visit limit. Open the generated workspace and change **Search through date** to run the same workflow through another day. In a shoreline app, supply the optional earlier date to fetch two exact acquisitions. In a seasonal app, supply the start of your current window to compare it with the same calendar period in the prior two years. Its dated runs and sector decisions are saved on disk. All workflows use a 500 m square. Observations are public Sentinel-2 L2A products from Earth Search.
+The goal is to help a small Earth-observation company deliver customer-specific tools without writing the satellite retrieval, alert logic, tests, and dashboard from scratch for every project. This is the project's connection to the hackathon theme *Startups in a World with Cheap Access to Space*. The prototype uses public Copernicus Sentinel-2 imagery and supports three workflows.
 
-| Customer workflow | What the generated app measures |
-| --- | --- |
-| Reservoir shoreline review | The latest usable scene from each of two adjacent 30-day windows. Water is scene class 6. The app flags net mapped surface-water loss in hectares within one-hectare sectors. |
-| Seasonal vegetation visits | Two usable observations at least five days apart in the selected 30-day window, compared to the average of one observation from each equivalent window in the two previous years. Both declines must meet the specified threshold. |
+| Generated app | Who uses it | Decision it supports |
+| --- | --- | --- |
+| Vegetation comparison (TerraWatch) | A farm coordinator or park restoration ecologist | Which 10 m cells became less green between two dates, and where should someone take a closer look? The user can request imagery, a change map, an inspection list, and regional weather. |
+| Seasonal field visits | An agricultural extension team with limited visits | Which sectors stayed unusually low in greenness on two recent observations compared with the same season in the two preceding years? The app ranks sectors up to the team's visit limit. |
+| Shoreline monitoring | A reservoir operations team | Which shoreline sectors lost enough mapped surface water to merit a check? The operator can review the change in hectares, record a decision, and carry an open follow-up into the next run. |
 
-The monitoring apps use a 20 m grid, retain common valid pixels across the required scenes, and require at least 60% usable coverage in a sector. An insufficient observation stays visible. Unresolved follow-ups carry into subsequent runs. These measurements support field review. Water extent alone cannot establish reservoir depth or storage, and a vegetation decline alone cannot establish crop damage.
+Each app covers **one 500 m × 500 m area**. Give the factory a pin such as `pin 13.015034, 80.078593` to select the site precisely. The seasonal and shoreline apps divide that area into 25 one-hectare sectors. A greenness alert is a reason to inspect a site. Harvest timing, irrigation, and weather can affect the reading. The shoreline app measures surface area. Estimating reservoir depth or stored volume would require additional measurements.
 
-New observations require the running backend and network access. Reopening completed comparisons and saved runs uses local records. The downloadable ZIP is an offline snapshot. Monitoring ZIPs include the dated reports and decision journal. Each generated app currently monitors one saved area. Refreshes are initiated by the user.
+## Try the shoreline walkthrough
 
-## Build for another customer or location
+After starting the backend and frontend, open the [local factory](http://127.0.0.1:5173).
 
-The two-date comparison workflow specializes in vegetation change. Enter the app name, location, observation periods, NDVI decline threshold, and features the customer needs. The intended audience and the order of requested features shape the generated layout. A dispatch crew can put its inspection list first, while an imagery analyst can lead with the comparison. Available features are a change map, imagery comparison, inspection alerts, and optional regional weather.
+1. Select **Shoreline operations** to load the example for Chembarambakkam Lake near Chennai. The customer wants to review up to five sectors where mapped water has decreased by at least 0.08 hectares.
+2. Click **Generate application**. When the checks pass, choose **Open Chennai Shoreline Monitor**. You can inspect the generated rule and test results on the build page.
+3. In the generated app, enter **2026-02-28** as the earlier exact date and **2026-03-30** under **Search through date**. Click **Fetch observations**. Check **Observation evidence** for the dates and satellite products actually used.
+4. Select a sector, choose **Follow up**, enter a **Field note**, and click **Save decision**. Clear the earlier date, set **Search through date** to **2026-03-31**, and fetch again. The app keeps the note alongside the new readings. Use **Saved run** to revisit either result.
 
-> Build Kyoto Field Watch for the field site near Kyoto, Japan at pin 34.895, 135.704. Compare September and November 2026 Sentinel-2 imagery. Show imagery, a change map, and inspection alerts for an NDVI decline of at least 0.15.
+Build IDs and journals are local to the running backend. A fresh clone can generate its own app from the sample request above. Downloading the application ZIP gives you an offline snapshot to share. Fetching more imagery and recording new decisions require the running app.
 
-1. Open the factory and enter the request. For a field use `pin latitude, longitude` in decimal degrees. A place-only request uses an unambiguous geocoded center. Qualify names with the country or administrative area. The result covers a **500 m × 500 m sample** around that point.
-2. Watch the requirements, generation, observation acquisition, QA, test execution, and packaging stages. Under **Generated artifacts**, open `sources.json` to inspect the site center, acquisition dates, product links, and number of valid pairs.
-3. Open the generated app, or select **Download application ZIP**, extract it, and open `index.html` in a browser. The portable dashboard includes its requested sections, analysis, images, configuration, Python rule, original requirements, and executed QA. It opens offline without Python, Node, or an API key. Links to external data providers require internet.
-4. Open **Builds** to find saved runs on this backend across browser sessions. A revised request creates a new build ID. Earlier downloads and completed snapshots retain their original results.
+## Reuse a vegetation app
 
-### Where the data comes from
+In a two-date app, enter an **Earlier date** and a **Later date**, then click **Fetch observations**. The app applies its tested rule to the new imagery at the saved site. **Displayed comparison** lets you switch between the original and saved results. If an exact day has no usable image, choose other dates or enable **Allow usable observations within 7 days**. The app displays the actual acquisition dates.
 
-The default Ganmaru comparison uses the repository's prepared observations. For a new site or new periods, the backend searches the public Earth Search STAC catalogue for Copernicus Sentinel-2 Collection 1 acquisitions, then reads cropped cloud-optimized rasters over HTTPS. New sites need internet access. The catalogue, raster reads, and place lookup work without Copernicus credentials. [Earth Search collection documentation](https://github.com/Element84/earth-search/blob/main/docs/collections/sentinel-2-l2a.md)
+To build a vegetation app from your own request, enter a prompt like this in TerraForge.
 
-Each new site uses one 50 × 50 grid at 10 m spacing in a local UTM projection. Both dates are read onto that grid. The factory applies the collection's band scale and offset, keeps scene classes 4 and 5 (vegetation and bare ground), and masks missing or unusable pixels. It tries up to four acquisitions per period, prioritizing low scene cloud cover. A pair needs at least 250 valid paired samples. If none qualifies the build stops with an explanation.
+> Build Tirur Crop Monitor for agricultural extension officers in Tirur, India, pin 13.1087, 79.9594. Compare February 2024 with February 2026. Flag locations where vegetation greenness (NDVI) declined by at least 0.12. Show the inspection list, change map, and dated satellite images.
 
-Supply two non-overlapping observation periods of up to 93 calendar days each. Without dates, new sites use two successive 30-day windows ending seven days before the build. Place-name resolution uses Open-Meteo geocoding. A city-center result can include buildings, streets and parks. Supply an actual field pin when evaluating a farm.
+In the Tirur demo, changing just the first date produced these recorded results under the same 0.12 rule.
+
+| Earlier observation | Later observation | Cells with usable readings | Cells flagged for inspection |
+| --- | --- | ---: | ---: |
+| February 29, 2024 | February 8, 2026 | 2,496 | 17 |
+| February 23, 2025 | February 8, 2026 | 2,496 | 78 |
+
+For seasonal comparisons, choose **Seasonal field visits** in the factory. Inside the generated app, select a cutoff date or a window of 6 to 93 days. The default window is 30 days. The app checks two observations at least five days apart against the average of one observation from each matching window in the two prior years. Both recent readings must meet the decline rule. The app shows insufficient evidence when too few pixels or observations qualify.
+
+## How the factory works
+
+1. The **Requirements Agent** turns the request into a validated specification with a site, a supported workflow, and acceptance criteria.
+2. The **generator** uses trusted templates to create the app configuration and executable Python rule. The satellite pipeline retrieves observations for the site.
+3. The **QA Agent** proposes test cases. Python runs those cases and independent boundary checks against the generated rule. The build page records expected and actual results.
+4. A passing build gets its own app URL, source records, and downloadable package. Use **Builds** to reopen it on the same backend. Fetch new dates in the app, or make a new factory request when the customer needs a different rule or site.
 
 ## Run locally
 
-The verified setup uses Python 3.13, uv, Node.js 24, and npm. Live generation
-requires an OpenAI API key with access to a model that supports Structured
-Outputs. The default Ganmaru observations and its weather estimates are included.
+The verified setup uses Python 3.13, uv, Node.js 24, and npm. To generate apps, you need an OpenAI API key with access to a model that supports Structured Outputs. After generation, fetching new observations uses the satellite services directly.
+
+**Terminal 1.** Clone the repository and prepare the backend environment.
 
 ```sh
 git clone https://github.com/uldren-7/terraforge.git
 cd terraforge
-```
-
-Create the backend environment from the repository root:
-
-```sh
 uv venv --python 3.13 .venv
 uv pip install -p .venv/bin/python -r requirements.txt
 test -f .env || cp .env.example .env
 ```
 
-Set `OPENAI_API_KEY` in the local `.env`. Set `OPENAI_MODEL` to a
-Structured Outputs model your API project can use. The requested default is
-`gpt-6.2-sol`. Check model visibility and start the server:
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` in the local `.env`. Check model access and start the backend from the repository root.
 
 ```sh
 .venv/bin/python -m backend.agents.provider
-.venv/bin/python -m pytest -q
 .venv/bin/python -m uvicorn backend.main:app --port 8000
 ```
 
-Open [API docs](http://127.0.0.1:8000/docs), or try:
-
-```sh
-curl -s http://127.0.0.1:8000/health
-curl -s http://127.0.0.1:8000/api/build \
-  -H 'Content-Type: application/json' \
-  -d '{"request":"Build TerraWatch for Ganmaru. Compare two satellite observations and flag declines in NDVI of at least 0.10. Include imagery comparison, change map, and inspection alerts."}'
-```
-
-Repeat with 0.20 and use each returned build ID to compare alert counts.
-The tests substitute the agent responses and use a temporary illustrative
-dataset. A real build request verifies both OpenAI calls.
-
-## Open the TerraForge factory
-
-Start the backend as above. In a second terminal, from the repository root:
+**Terminal 2.** From the repository root, start the frontend.
 
 ```sh
 cd frontend
@@ -99,11 +82,21 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open http://127.0.0.1:5173. Submit a request, inspect the generated specification,
-rule and QA cases, then open the named application on the completed build.
-Each application URL contains the build ID and can be reopened on the same
-backend. The dashboard reads that build’s configuration and analysis.
-Set `VITE_API_BASE_URL` to override the local backend address.
+Open the factory in your browser. Its top bar should show **Live API** and **API online**. The backend also provides interactive endpoint documentation. [Factory](http://127.0.0.1:5173) · [API docs](http://127.0.0.1:8000/docs)
+
+For a frontend-only preview without an API key, use `npm run dev:mock` in place of the frontend start command. **Mock mode** displays synthetic examples. Use the live setup for the shoreline walkthrough, real builds, and date searches.
+
+To run the backend tests, use `.venv/bin/python -m pytest -q` from the repository root. To check the production frontend, run `npm run build` from `frontend/`. Set `VITE_API_BASE_URL` if the frontend needs a different backend address.
+
+## Where the data comes from
+
+The default Ganmaru comparison uses the repository's prepared observations. For a new site or new periods, the backend searches the public Earth Search STAC catalogue for Copernicus Sentinel-2 Collection 1 acquisitions, then reads cropped cloud-optimized rasters over HTTPS. New sites need internet access. The catalogue, raster reads, and place lookup work without Copernicus credentials. [Earth Search collection documentation](https://github.com/Element84/earth-search/blob/main/docs/collections/sentinel-2-l2a.md)
+
+The two-date vegetation workflow uses one 50 × 50 grid at 10 m spacing in a local UTM projection. Both dates are read onto that grid. The factory applies the collection's band scale and offset, keeps scene classes 4 and 5 (vegetation and bare ground), and masks missing or unusable pixels. It tries up to four acquisitions per period, prioritizing low scene cloud cover. A pair needs at least 250 valid paired samples. If none qualifies the build stops with an explanation.
+
+For a two-date vegetation build, supply two non-overlapping observation periods of up to 93 calendar days each. Without dates, new sites use two successive 30-day windows ending seven days before the build. Place-name resolution uses Open-Meteo geocoding. A city-center result can include buildings, streets and parks. Supply an actual field pin when evaluating a farm.
+
+For seasonal and shoreline monitoring the grid spacing is 20 m. Each sector needs at least 15 of its 25 pixels to be usable on all required dates. Shoreline runs with only a cutoff compare the latest usable scene from each of two adjacent 30-day windows. Entering two dates requests the exact acquisitions. Water area comes from pixels classified as water in the Sentinel-2 scene classification layer.
 
 ### Optional regional weather
 
@@ -116,7 +109,7 @@ November 27, 2026, from Copernicus Sentinel-2C L2A tile T54SVE. Each build
 applies its generated rule to the same paired observations. Each marker is a
 10 m sample. The 500 m square is centered near the [Ganmaru census-area
 centroid](https://geoshape.ex.nii.ac.jp/ka/resource/12/122300450.html).
-Individual farm boundaries have not been delineated.
+The sample follows a regular grid. Among the 2,126 cells with usable readings on both dates, 357 meet a decline threshold of 0.10 and 134 meet a threshold of 0.20.
 
 The exporter uses the red and near-infrared bands with product-specific
 reflectance offsets. It aligns the 20 m scene classification to the 10 m grid
@@ -143,20 +136,23 @@ are allowed by default.
 | `GET /api/app/{id}/download` | ZIP for a successfully packaged build. |
 | `GET /api/app/{id}/images/{earlier.png or later.png}` | Build-specific PNG preview. |
 | `GET /api/build/{id}` | `{id, status, error, specification, qa_results, artifacts}`. The error, specification, and QA results can be null. Artifacts are keyed by filename. JSON files are decoded and the Python source is a string. |
-| `GET /api/app/{id}` | `{build_id, app_name, region, data_source, analysis_type, decline_threshold, features, acceptance_criteria}`. |
-| `GET /api/analysis/{id}` | Dataset metadata, `build_id`, `decline_threshold`, `valid_cell_count`, `alert_count`, and `cells`. Each cell adds `delta_ndvi` and `inspection_alert`. Both are null for masked pairs. |
+| `GET /api/app/{id}` | Generated configuration, including app name, region, and workflow-specific settings. |
+| `GET /api/analysis/{id}` | Original two-date comparison or the latest monitoring report, depending on workflow. |
+| `GET` or `POST /api/app/{id}/comparisons` | List saved vegetation comparisons or fetch and save a new one. |
+| `GET` or `POST /api/app/{id}/runs` | Reopen a monitoring run or fetch observations through a chosen date. |
+| `POST /api/app/{id}/decisions` | Save a sector decision and field note in a monitoring app. |
 
 Poll build status roughly every second until `completed` or `failed`.
 The intermediate states are `pending`, `generating_requirements`,
 `generating_application`, `preparing_observations`, `generating_tests`,
 `running_tests`, and `packaging_application`.
 Fast builds can advance between polls. Each QA result includes the case
-inputs, expected and actual alert and delta, source, and pass/fail. New builds
+inputs, expected and actual rule output, case source, and pass/fail. New builds
 include total, passed and failed counts under `qa_results.summary`.
 
 Errors use FastAPI's `detail` field. Unknown IDs return 404. Configuration
-and analysis return 409 for builds without successful QA. Analysis also
-returns 409 for a region mismatch and 503 for unavailable or invalid data.
+and analysis return 409 for builds without successful QA. A date search with
+invalid periods or no usable pair returns 422. A satellite service failure can return 503.
 Run one backend worker locally. On restart, the server marks interrupted builds as failed so their requests can be retried. Builds created before acquisition and export were introduced retain their original data access and need a new build for a downloadable package.
 
 ## Satellite-data contract
@@ -207,10 +203,11 @@ those URLs to the dashboard. The dashboard positions map markers using each cell
 - `backend/main.py` exposes the API and starts background builds.
 - `backend/agents/` contains the two structured OpenAI calls.
 - `backend/factory/` generates artifacts, runs QA and records stage updates.
-- `backend/templates/` holds the trusted Python rule template.
+- `backend/templates/` holds the trusted rule and dashboard templates.
 - `backend/analysis.py` validates cached observations and evaluates the rule.
 - `backend/generated/<uuid>/` holds independent build artifacts and status.
-
+- `backend/comparisons.py` saves new date searches for existing vegetation apps.
+- `backend/monitoring/` acquires seasonal and shoreline observations and stores dated runs and decisions.
 - `backend/satellite.py` discovers, aligns and masks observations for new sites.
 - `backend/factory/sources.py` freezes acquisition inputs per build.
 - `backend/factory/delivery.py` applies the generated rule and packages the dashboard.
