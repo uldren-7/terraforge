@@ -41,6 +41,29 @@ demo dataset contains at least one paired decline between those thresholds.
 The tests substitute the agent responses and use a temporary illustrative
 dataset. A real build request verifies both OpenAI calls.
 
+## Open the TerraForge factory
+
+Start the backend as above. In a second terminal, from the repository root:
+
+```sh
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open http://127.0.0.1:5173. Submit a request, inspect the generated specification,
+rule and QA cases, then select **Open TerraWatch** on the completed build.
+Each application URL contains the build ID and can be reopened on the same
+backend. The dashboard reads that build’s configuration and analysis.
+Set `VITE_API_URL` to override the local backend address.
+
+The teammate archive supplies the imagery comparison, styles and five
+processed Okutama images. Its forest preview includes the original dates,
+statistics and masking limitation. The paired agricultural data and image
+URLs belong in the satellite-data contract below. Once a matching dataset
+is supplied, the dashboard shows its imagery, cell map and inspection
+alerts according to the build’s requested features.
+
 ## Frontend contract
 
 [Example JSON responses for all five endpoints](docs/api-examples.json) come from an illustrative Osaka dataset and simulated agent replies.

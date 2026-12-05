@@ -1,0 +1,45 @@
+{
+  "project": "TerraWatch",
+  "location": "Okutama Forest Region, Tokyo, Japan",
+  "bounding_box_wgs84": {
+    "west": 138.99,
+    "south": 35.785,
+    "east": 139.04,
+    "north": 35.825
+  },
+  "data_source": "Copernicus Sentinel-2 Level-2A",
+  "tile": "T54SUE",
+  "before_date": "2026-09-20",
+  "after_date": "2026-11-07",
+  "bands_used": {
+    "rgb": [
+      "B04",
+      "B03",
+      "B02"
+    ],
+    "ndvi": [
+      "B08",
+      "B04"
+    ],
+    "scene_classification": "SCL"
+  },
+  "masking_method": "Reflectance validity mask; SCL fallback activated",
+  "ndvi_formula": "(B08 - B04) / (B08 + B04)",
+  "mean_ndvi_before": 0.0014,
+  "mean_ndvi_after": 0.3941,
+  "mean_ndvi_change": 0.3927,
+  "decline_threshold": -0.1,
+  "increase_threshold": 0.1,
+  "decline_pixel_count": 0,
+  "stable_pixel_count": 1743,
+  "increase_pixel_count": 207090,
+  "decline_area_hectares": 0.0,
+  "decline_percentage": 0.0,
+  "stable_percentage": 0.83,
+  "increase_percentage": 99.17,
+  "valid_pixel_count": 208833,
+  "total_pixel_count": 208833,
+  "valid_pixel_percentage": 100.0,
+  "masked_pixel_percentage": 0.0,
+  "important_limitation": "The SCL grids did not produce overlapping valid pixels, so this run used valid B04 and B08 reflectance pixels without SCL cloud masking. Inspect the RGB images for clouds before interpreting change. NDVI change alone does not prove deforestation."
+}
