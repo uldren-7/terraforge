@@ -146,3 +146,12 @@ Dependencies available: `react` 19, `react-router` 8, `leaflet` 1.9 + `react-lea
 - Next (Codex, `feature/frontend-terrawatch`): TerraWatch dashboard per project context §8.4 adapted to the cell contract above.
 - Integration: run backend from `feature/factory` with a teammate's key + dataset; verify CORS/proxy, real status timing, real QA output, 0.10 vs 0.20 behaviour change.
 - Lint warnings only (see §2). Fonts not bundled.
+
+### Codex TerraWatch handoff
+
+- Branch: `feature/frontend-terrawatch`, based on `feature/frontend` at `1899e9c`.
+- Implemented build-specific dashboard, point map and layer controls, image panels, zone KPIs, inspection table, provenance and error states in `src/features/terrawatch/TerraWatchPage.tsx`.
+- `npm run build`: passed, with Vite's chunk-size warning. `npm run lint`: passed with six existing shared-file warnings. `git diff --check`: passed.
+- Mock browser checks: 0.10 build showed 2 flags, 0.20 showed 1, null data displayed as insufficient, and unknown build showed a retryable error. Map controls and hard-refresh navigation were exercised.
+- Real backend and satellite integration remain unverified. Missing-image and responsive behavior were implemented but not independently exercised. Browser console was not inspected. Okutama preview assets were not used because they are unrelated to the build analysis.
+- Next: integrate the factory branch and real analysis with the team; verify real image URLs, provenance, coverage and end-to-end behavior.
