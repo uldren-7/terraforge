@@ -33,7 +33,7 @@ Open [API docs](http://127.0.0.1:8000/docs), or try:
 curl -s http://127.0.0.1:8000/health
 curl -s http://127.0.0.1:8000/api/build \
   -H 'Content-Type: application/json' \
-  -d '{"request":"Build TerraWatch for Osaka. Compare two satellite observations and flag declines in NDVI of at least 0.10. Include imagery comparison, change map, and inspection alerts."}'
+  -d '{"request":"Build TerraWatch for Ganmaru. Compare two satellite observations and flag declines in NDVI of at least 0.10. Include imagery comparison, change map, and inspection alerts."}'
 ```
 
 Repeat with 0.20 and use each returned build ID to compare alert counts. A useful
@@ -57,12 +57,25 @@ Each application URL contains the build ID and can be reopened on the same
 backend. The dashboard reads that build’s configuration and analysis.
 Set `VITE_API_URL` to override the local backend address.
 
-The teammate archive supplies the imagery comparison, styles and five
-processed Okutama images. Its forest preview includes the original dates,
-statistics and masking limitation. The paired agricultural data and image
-URLs belong in the satellite-data contract below. Once a matching dataset
-is supplied, the dashboard shows its imagery, cell map and inspection
-alerts according to the build’s requested features.
+## Ganmaru demo dataset
+
+The repository includes the processed data and RGB previews for October 18 and
+November 27, 2026, from Copernicus Sentinel-2C L2A tile T54SVE. Each build
+applies its generated rule to the same paired observations. Each marker is a
+10 m sample. The 500 m square is centered near the [Ganmaru census-area
+centroid](https://geoshape.ex.nii.ac.jp/ka/resource/12/122300450.html).
+Individual farm boundaries have not been delineated.
+
+The exporter uses the red and near-infrared bands with product-specific
+reflectance offsets. It aligns the 20 m scene classification to the 10 m grid
+using nearest-neighbor sampling and retains vegetation and bare ground
+(classes 4 and 5). Invalid readings are null. RGB previews use the same
+display stretch on both dates. Declines are indicators for inspection.
+
+To reproduce the cache from the original archive, run
+`uv run --no-project --python 3.13 --with rasterio --with numpy --with pillow scripts/prepare_ganmaru.py /path/to/raw.zip`.
+The older Okutama imagery remains available as a separately labeled preview
+when a requested dataset is unavailable.
 
 ## Frontend contract
 

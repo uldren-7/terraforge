@@ -72,7 +72,7 @@ function Dashboard({ id }) {
           <h3>{o.acquired_on}</h3>{config.features.includes('image_comparison') && <img alt={'Satellite observation on '+o.acquired_on} src={o.image_url}/>}
           <a href={o.provenance_url}>{o.product_id}</a></article>)}</div>
         {config.features.includes('change_map') && <CellMap cells={data.cells}/>}
-        {config.features.includes('inspection_alerts') && <><h3>{data.alert_count} inspection alerts</h3>
+        {config.features.includes('inspection_alerts') && <><h3>{data.alert_count} grid cells flagged for inspection</h3>
           <ul>{data.cells.filter(c=>c.inspection_alert).map(c=><li key={c.id}>{c.id} · {c.latitude}, {c.longitude} · Δ NDVI {c.delta_ndvi.toFixed(3)}</li>)}</ul></>}
       </>}
     </section>
@@ -81,7 +81,7 @@ function Dashboard({ id }) {
 }
 
 function Factory({id}) {
-  const [prompt,setPrompt] = useState('Build TerraWatch for farmland in Osaka. Compare the satellite images, show a change map and flag NDVI declines of at least 0.10 for inspection.');
+  const [prompt,setPrompt] = useState('Build TerraWatch for Ganmaru, Yachimata, Japan. Compare the satellite images, show a change map and flag NDVI declines of at least 0.10 for inspection.');
   const [build,setBuild] = useState(null);
   const [error,setError] = useState('');
   const [sending,setSending] = useState(false);
