@@ -10,6 +10,7 @@ const FEATURE_LABELS: Record<AppFeature, string> = {
   image_comparison: 'Imagery comparison',
   change_map: 'Change map',
   inspection_alerts: 'Inspection alerts',
+  regional_weather: 'Regional weather estimates',
 }
 
 function StatusBadge({ build }: { build: Build }) {

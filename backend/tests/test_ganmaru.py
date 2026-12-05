@@ -21,3 +21,11 @@ def test_packaged_ganmaru_demo_changes_alerts(tmp_path):
         for observation in (data["earlier"], data["later"]):
             preview = root / "frontend/public" / observation["image_url"].lstrip("/")
             assert preview.read_bytes().startswith(b"\x89PNG")
+
+        assert all("weather" not in data[key] for key in ("earlier", "later"))
+        config = spec.model_dump()
+        config["features"].append("regional_weather")
+        enriched = analyze(directory, config, root / "data/observations.json")
+        assert enriched["cells"] == data["cells"]
+        assert enriched["earlier"]["weather"]["mean_temperature_c"] == 17.9
+        assert enriched["later"]["weather"]["precipitation_7d_mm"] == 7.8

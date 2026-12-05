@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -61,8 +62,16 @@ def analyze(directory, config, dataset_path: Path):
         if cell.earlier_ndvi is not None and cell.later_ndvi is not None:
             delta, alert = evaluate(cell.earlier_ndvi, cell.later_ndvi)
         cells.append({**cell.model_dump(), "delta_ndvi": delta, "inspection_alert": alert})
+    observations = dataset.model_dump(mode="json", exclude={"cells"})
+    if "regional_weather" in config.get("features", []):
+        cache = dataset_path.with_name("regional_weather.json")
+        weather = json.loads(cache.read_text(encoding="utf-8")) if cache.is_file() else {}
+        dates = weather.get(dataset.grid_id, {})
+        for key in ("earlier", "later"):
+            observation = observations[key]
+            observation["weather"] = dates.get(observation["acquired_on"])
     return {
-        **dataset.model_dump(mode="json", exclude={"cells"}),
+        **observations,
         "build_id": directory.name,
         "decline_threshold": config["decline_threshold"],
         "cells": cells,

@@ -1,0 +1,14 @@
+{
+  "T54SVE-ganmaru-10m": {
+    "2026-10-18": {
+      "mean_temperature_c": 17.9,
+      "precipitation_7d_mm": 4.8,
+      "source_url": "https://archive-api.open-meteo.com/v1/archive?latitude=35.69&longitude=140.31&start_date=2026-10-12&end_date=2026-10-18&daily=temperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FTokyo"
+    },
+    "2026-11-27": {
+      "mean_temperature_c": 10.8,
+      "precipitation_7d_mm": 7.8,
+      "source_url": "https://archive-api.open-meteo.com/v1/archive?latitude=35.69&longitude=140.31&start_date=2026-11-21&end_date=2026-11-27&daily=temperature_2m_mean%2Cprecipitation_sum&timezone=Asia%2FTokyo"
+    }
+  }
+}

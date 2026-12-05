@@ -57,6 +57,10 @@ Each application URL contains the build ID and can be reopened on the same
 backend. The dashboard reads that build’s configuration and analysis.
 Set `VITE_API_BASE_URL` to override the local backend address.
 
+### Optional regional weather
+
+Add “show regional weather alongside the imagery” to a Ganmaru request to include daily mean 2 m air temperature and total precipitation for the seven local calendar days ending on each observation date. TerraWatch links each estimate to its Open-Meteo historical response. The cached data in `data/regional_weather.json` is keyed by grid and acquisition date. Weather is optional display context. NDVI alone determines inspection flags.
+
 ## Ganmaru demo dataset
 
 The repository includes the processed data and RGB previews for October 18 and

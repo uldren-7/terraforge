@@ -17,7 +17,7 @@ class Specification(StrictModel):
     data_source: Literal["sentinel-2"]
     analysis_type: Literal["ndvi_change"]
     decline_threshold: float = Field(gt=0, le=2)
-    features: list[Literal["image_comparison", "change_map", "inspection_alerts"]]
+    features: list[Literal["image_comparison", "change_map", "inspection_alerts", "regional_weather"]]
     acceptance_criteria: list[str] = Field(min_length=1)
 
 

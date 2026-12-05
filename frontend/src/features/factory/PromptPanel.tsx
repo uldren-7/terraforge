@@ -67,8 +67,7 @@ export function PromptPanel({ prompt, onPromptChange, onSubmit, isBusy }: Prompt
         <div id="request-help" className="flex items-start gap-2 text-xs leading-5 text-ink-400">
           <Database className="mt-0.5 size-3.5 shrink-0 text-ink-500" aria-hidden />
           <span>
-            Supported today: Sentinel-2 NDVI change on the cached dataset region (Ganmaru). The Requirements Agent rejects
-            unsupported regions or features instead of guessing.
+            Ganmaru builds compare two Sentinel-2 observations. Ask for regional weather to include mean air temperature and seven-day precipitation.
           </span>
         </div>
 

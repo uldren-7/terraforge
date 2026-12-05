@@ -45,7 +45,7 @@ export interface BuildCreated {
   status: 'pending'
 }
 
-export type AppFeature = 'image_comparison' | 'change_map' | 'inspection_alerts'
+export type AppFeature = 'image_comparison' | 'change_map' | 'inspection_alerts' | 'regional_weather'
 
 /** requirements.json — produced by the Requirements Agent, validated by Pydantic. */
 export interface Specification {
@@ -132,6 +132,11 @@ export interface Build {
 /* ------------------------------------------------------------------ */
 
 export interface Observation {
+  weather?: {
+    mean_temperature_c: number
+    precipitation_7d_mm: number
+    source_url: string
+  } | null
   product_id: string
   /** ISO date, YYYY-MM-DD. */
   acquired_on: string

@@ -12,6 +12,7 @@ const FEATURE_NAMES: Record<AppFeature, string> = {
   image_comparison: 'Imagery comparison',
   change_map: 'Change map',
   inspection_alerts: 'Inspection alerts',
+  regional_weather: 'Regional weather estimates',
 }
 
 function NotRequested({ feature }: { feature: AppFeature }) {
@@ -82,7 +83,9 @@ export function Dashboard({ analysis, config }: { analysis: Analysis; config: Ap
       ) : (
         <NotRequested feature="change_map" />
       )}
-      {showImages ? <ObservationImages analysis={analysis} /> : <NotRequested feature="image_comparison" />}
+      {showImages || has('regional_weather') ? (
+        <ObservationImages analysis={analysis} showImages={showImages} showWeather={has('regional_weather')} />
+      ) : <NotRequested feature="image_comparison" />}
 
       {has('inspection_alerts') ? (
         <InspectionTable cells={analysis.cells} selectedId={selectedId} onSelect={setSelectedId} />

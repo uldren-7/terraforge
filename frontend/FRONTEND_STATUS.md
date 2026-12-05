@@ -243,3 +243,7 @@ Never resolve with "theirs" for `frontend/`. A leftover `frontend/vite.config.js
 - **Unverified:**
   - Any response from a running backend; real agent and QA output; CORS against FastAPI.
   - The Ganmaru dataset in this UI, including region matching, images and 2,500-cell performance.
+
+## Optional regional weather
+
+Live builds support a regional_weather feature requested in plain language. Two Ganmaru builds at the same 0.10 threshold verified that the analysis supplies weather only for the requested build. Both flagged 357 zones. The frontend production build and backend test suite passed.
