@@ -1,17 +1,20 @@
-# Frontend status — Member 2 (integration handoff)
+# Frontend status — Member 2 (final handoff)
 
-_Last updated: 5 Dec 2026, 17:15 JST, by Claude Code. No secrets here. Only outcomes that were actually run are recorded as verified._
+_Last updated: 5 Dec 2026, 17:30 JST, by Claude Code. No secrets here. Only outcomes that were actually run are recorded as verified._
+
+**Member 2 frontend work is complete.** The independent Codex review approved the design and functionality. No further frontend features or design changes are planned. Real backend and satellite-data integration now belongs to Members 1 and 3. The integration guide is in §11 and the open risks are in §9.
 
 ## 1. Current state
 
 | Item | Status |
 |---|---|
-| Branch | `feature/frontend` = foundation + factory UI (`feature/frontend-factory`, fast-forward) + TerraWatch (`feature/frontend-terrawatch`, merge `7e560a0`) + integration polish. **Not pushed. Not merged into `main`.** |
-| Factory UI (`/`) | Done. Verified in mock mode and in live mode with no backend running. |
-| TerraWatch UI (`/app/:buildId`) | Done. Verified in mock mode and in live mode with no backend running. |
-| Real backend run | **Not exercised by us.** Requires Member 1's server and Member 3's dataset (see §9). The frontend is wired to the published contract (§5). |
-| Real satellite imagery for the build analysis | **Not available yet** (Member 3). Mock mode uses a labelled synthetic placeholder image. |
-| Okutama reference archive | Real Sentinel-2 assets, shown on TerraWatch as a separate, collapsed "Reference archive" with its limitation. It is **never** presented as a build's analysis. |
+| Branch | `feature/frontend`, pushed and tracking `origin/feature/frontend`. https://github.com/uldren-7/terraforge/tree/feature/frontend. **Not merged into `main`.** |
+| Factory UI (`/`) | **Done and verified** in mock mode, and in live mode with no backend running (§6). |
+| TerraWatch UI (`/app/:buildId`) | **Done and verified** in mock mode, and in live mode with no backend running (§6). |
+| Codex review | Design and functionality **approved**. Its integration risks are recorded in §9 and not fixed here, by team decision. |
+| Real backend run (OpenAI agents, real QA) | **Unverified.** Owned by Member 1. |
+| Real satellite dataset (Ganmaru, `origin/feature/factory` `739f812`) | **Unverified in this frontend.** Owned by Members 1 and 3. See §9. |
+| Okutama reference archive | Real Sentinel-2 assets, shown on TerraWatch as a separate, collapsed "Reference archive". Never presented as a build's analysis. |
 
 ## 2. Run
 
@@ -124,27 +127,37 @@ Browser, **live mode with no backend running** (`vite --port 5175`): header show
 - TerraWatch is lazy-loaded (removes Vite's chunk-size warning).
 - Okutama is a separate, collapsed reference archive with its cloud-masking limitation and Copernicus attribution.
 
-## 8. Known limitations
+## 8. Known limitations (by design, accepted)
 
 - The map plots cells as points. The contract has no image overlay bounds, so observation images are shown as side-by-side panels, not overlays.
 - Mock cell coordinates are synthetic points in central Osaka. Mock images are a labelled placeholder.
 - There is no artifact download route. Artifacts are shown read-only from the build response.
-- The Okutama assets are a forest archive (tile T54SUE, 20 Sep → 7 Nov 2026). They show no declining pixels, and SCL cloud masking failed upstream. They are kept for context only.
-- Fonts are system fallbacks (Inter and JetBrains Mono are not bundled).
-- The basemap needs internet access to `tile.openstreetmap.org`. Zones still render if tiles fail.
+- Okutama assets are a forest archive (tile T54SUE, 20 Sep → 7 Nov 2026). They show no declining pixels, and SCL cloud masking failed upstream. They are kept for context only.
+- Fonts are system fallbacks. The basemap needs internet access to `tile.openstreetmap.org`; zones still render if tiles fail.
 
-## 9. Remaining requirements for teammates
+## 9. Outstanding integration risks (Codex review; owned by Members 1 and 3; NOT fixed in this branch)
 
-**Member 1 (backend / factory):**
-1. Run the backend on `:8000` with `OPENAI_API_KEY` set. We exercise it with `npm run dev` (proxy) and report.
-2. `origin/feature/factory` commit `0633875` contains a competing JS frontend and a README describing **hash routes** and **`VITE_API_URL`**. This TypeScript frontend is canonical (team decision, 16:31). When merging, keep `frontend/` from `feature/frontend`. Update the README run section to `npm run dev` / `npm run dev:mock`, path routes `/` and `/app/<id>`, and `VITE_API_BASE_URL`/`TERRAFORGE_BACKEND_URL`.
-3. Keep the error `detail` strings human-readable. The UI shows them verbatim.
+Facts below were read from `origin/feature/factory` at `739f812` on 5 Dec 17:25 JST. None were exercised against a running backend.
 
-**Member 3 (satellite data):**
-1. `data/observations.json` with `region` or `region_aliases` matching what the Requirements Agent extracts from the sample prompts ("Osaka"). Otherwise `/api/analysis` returns 409 (region mismatch).
-2. `earlier.image_url` and `later.image_url` either as files under `frontend/public/...` (relative URL) or as absolute URLs. Include real product IDs, dates and provenance URLs.
-3. For the demo: at least one cell with a decline between 0.10 and 0.20, so the 0.10 and 0.20 builds differ in alert count. Null NDVI for masked cells.
-4. Optional, to enable image overlays on the map: overlay bounds `[[south, west], [north, east]]` per observation. This needs a contract addition agreed with Member 1. The frontend does not assume it.
+1. **Region mismatch (Ganmaru vs Osaka).**
+   - The real dataset `data/observations.json` has `region: "Ganmaru"`, with aliases "Ganmaru, Yachimata", "…, Japan" and "…, Chiba, Japan".
+   - This frontend's sample prompts (`src/features/factory/samplePrompts.ts`), the prompt placeholder and the helper text in `PromptPanel.tsx` all say **Osaka**.
+   - Submitting a sample prompt against the Ganmaru dataset will most likely produce a build whose `/api/analysis` returns **409 region mismatch**. The UI shows that error as-is.
+   - Workaround for the demo without code changes: type a prompt naming Ganmaru, as in the README example.
+   - Resolution is up to the team: either the sample prompts and helper text change, or the dataset adds aliases.
+2. **Image assets.**
+   - The Ganmaru images `frontend/public/ganmaru/20261018.png` and `20261127.png` exist **only on `feature/factory`'s competing frontend**. They must be carried into this frontend when merging (§11.6), or the imagery panel shows "Imagery unavailable".
+   - Each is **50×50 px**, so they will look pixelated when scaled up in the imagery panels.
+   - No overlay bounds are provided.
+3. **Real dataset performance.**
+   - The Ganmaru dataset has **2,500 cells**: 2,126 valid pairs, with 357 cells at ≤ −0.10 and 134 at ≤ −0.20 (computed offline from the file).
+   - The frontend draws one Leaflet `CircleMarker` per cell and one table row per cell, with no clustering or pagination. It was only exercised with 6 mock cells. Map and table rendering speed with 2,500 cells is **untested**.
+   - The analysis response is also about 300 kB of JSON.
+4. **Competing frontend on `feature/factory`.**
+   - That branch carries a JS frontend with `vite.config.js`, `src/App.jsx` and other files.
+   - A plain merge keeps those files next to ours. Vite then loads `vite.config.js` ahead of our `vite.config.ts`, which loses the Tailwind plugin and the API proxy.
+   - Follow §11.6 exactly.
+   - Its README also documents hash routes and `VITE_API_URL`, neither of which this frontend uses.
 
 ## 10. Design tokens
 
@@ -154,3 +167,73 @@ See `src/styles/index.css`:
 - Agent violet for AI stages.
 - NDVI ramp: `ndvi-decline-strong`, `ndvi-decline`, `ndvi-stable`, `ndvi-gain`, `ndvi-unknown`. Its hex values are mirrored in `features/terrawatch/ndvi.ts` for Leaflet.
 - Colour is never the only signal: badges always carry an icon and text.
+
+## 11. Integration guide for Members 1 and 3
+
+### 11.1 Get the frontend
+```sh
+git fetch origin
+git switch feature/frontend            # or: git worktree add ../terraforge-frontend origin/feature/frontend
+cd frontend
+```
+
+### 11.2 Install and run (Node + npm; tested with the versions in package-lock.json)
+```sh
+npm ci                # or npm install
+npm run dev:mock      # MOCK MODE  -> http://localhost:5173 (no backend needed)
+npm run dev           # LIVE MODE  -> http://localhost:5173, proxies /api and /health to :8000
+npm run build && npm run lint
+```
+
+### 11.3 Mock mode
+- `npm run dev:mock` loads `.env.mock` (`VITE_USE_MOCK=true`). The page always shows a "Mock mode" banner and a "Mock data" badge.
+- Mock build IDs: `mock-build-0-10`, `mock-build-0-20`, `mock-build-failed`.
+
+### 11.4 Live backend mode
+1. Start the backend from the repository root: `.venv/bin/python -m uvicorn backend.main:app --port 8000`, with `OPENAI_API_KEY` in the root `.env` (never in `frontend/`).
+2. In `frontend/`, run `npm run dev`. The header should show "Live API" and an API health badge.
+3. If the backend is down, the UI says "Cannot reach the TerraForge API (HTTP 502)…". It never falls back to mock data.
+
+### 11.5 Environment variables and API endpoint configuration
+| Variable | Where | Default | Purpose |
+|---|---|---|---|
+| `VITE_USE_MOCK` | `frontend/.env.local` | `false` | `true` = mock adapter |
+| `VITE_API_BASE_URL` | `frontend/.env.local` | empty | Empty = same-origin calls through the Vite proxy (recommended). Set to e.g. `http://127.0.0.1:8000` to call the API directly; backend CORS must allow the origin. |
+| `TERRAFORGE_BACKEND_URL` | shell or `frontend/.env.local` | `http://127.0.0.1:8000` | Proxy target for `/api` and `/health` (dev and preview server only) |
+
+Restart Vite after changing these. Do not use `VITE_API_URL` (from the old JS frontend); it is ignored. Endpoints used are listed in §5: `GET /health`, `POST /api/build`, `GET /api/build/{id}`, `GET /api/app/{id}`, `GET /api/analysis/{id}`.
+
+### 11.6 Preserve this React/TypeScript frontend when merging
+`frontend/` must end up identical to `feature/frontend`, plus the Ganmaru images. Tested on 5 Dec in a throwaway worktree: merging `origin/feature/frontend` into `origin/feature/factory` this way built successfully, and `backend/` and `data/` stayed as on `feature/factory`.
+
+```sh
+# on the team integration branch, after merging feature/factory:
+git merge --no-commit origin/feature/frontend       # conflicts: frontend/index.html, package.json, package-lock.json, favicon.svg
+git rm -r -q -f frontend                            # drop the JS frontend (the -f is required)
+git checkout origin/feature/frontend -- frontend    # restore this frontend exactly
+git checkout origin/feature/factory -- frontend/public/ganmaru   # keep Member 3's images
+git diff --cached --stat origin/feature/frontend -- frontend      # expect ONLY the 2 ganmaru PNGs
+test ! -e frontend/vite.config.js && (cd frontend && npm ci && npm run build)
+git commit
+```
+Never resolve with "theirs" for `frontend/`. A leftover `frontend/vite.config.js` breaks Tailwind and the proxy (§9.4).
+
+### 11.7 Satellite image asset requirements (Member 3)
+- `earlier.image_url` and `later.image_url`: either relative paths served by this frontend (put files in `frontend/public/...`, e.g. `/ganmaru/20261018.png`) or absolute HTTPS URLs.
+- PNG, JPEG or WebP, the same extent for both dates. The panels display at 16:9 with `object-contain`, so larger than 50×50 px is strongly recommended.
+- Real `product_id`, `acquired_on` and `provenance_url` values are shown on the dashboard. Set `illustrative: false` for real data.
+- `null` NDVI for masked cells (shown as "Insufficient valid data").
+- Image overlay bounds are not in the contract. Add them only by agreement with Member 1; the frontend does not use them today.
+
+### 11.8 What is verified vs unverified
+- **Verified (§6):**
+  - The full mock journey: 0.10 build gives 2 flagged zones, 0.20 gives 1.
+  - Hard refresh and deep links; failed and unknown builds.
+  - Broken-image fallback and null NDVI handling.
+  - Responsive layout at 1440, 1024, 768 and 375 px.
+  - No console errors.
+  - Live-mode error handling with no backend running.
+  - The production build and lint.
+- **Unverified:**
+  - Any response from a running backend; real agent and QA output; CORS against FastAPI.
+  - The Ganmaru dataset in this UI, including region matching, images and 2,500-cell performance.
