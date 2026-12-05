@@ -1,0 +1,11 @@
+from math import isclose
+
+DECLINE_THRESHOLD = {threshold}
+
+
+def evaluate(earlier, later):
+    delta = later - earlier
+    cutoff = -DECLINE_THRESHOLD
+    # Relative tolerance handles subtraction noise at an inclusive threshold.
+    alert = delta < cutoff or isclose(delta, cutoff, rel_tol=1e-12, abs_tol=0.0)
+    return delta, alert
