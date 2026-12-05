@@ -72,7 +72,7 @@ export function PromptPanel({ prompt, savedRequest, onPromptChange, onSubmit, is
         <div id="request-help" className="flex items-start gap-2 text-xs leading-5 text-ink-400">
           <Database className="mt-0.5 size-3.5 shrink-0 text-ink-500" aria-hidden />
           <span>
-            Enter a place and country, or a field pin such as “pin 34.895, 135.704”. New sites cover a 500 m square. You can specify two observation months and ask for regional weather.
+            Enter a place and country, or a field pin such as “pin 34.895, 135.704”. New sites cover a 500 m square. Choose observation dates inside the generated app. For ongoing review, request a seasonal field planner or a shoreline monitor with saved decisions.
           </span>
         </div>
 

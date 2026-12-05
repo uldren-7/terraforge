@@ -32,9 +32,9 @@ def generate(directory, specification):
     (directory / "vegetation_rule.py").write_text(code, encoding="utf-8")
 
 
-def load_rule(directory):
+def load_rule(directory, name="vegetation_rule"):
     spec = importlib.util.spec_from_file_location(
-        f"vegetation_rule_{directory.name}", directory / "vegetation_rule.py"
+        f"{name}_{directory.name}", directory / f"{name}.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

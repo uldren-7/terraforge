@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from uuid import UUID, uuid4
 
 from dotenv import load_dotenv
@@ -12,7 +12,9 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 
+from backend import comparisons
 from backend.analysis import analyze
+from backend.monitoring import api as monitor_api, build as monitor_build, store as monitor_store
 from backend.factory import generator, pipeline
 from backend.schemas import BuildRequest
 
@@ -91,7 +93,7 @@ def get_build(build_id: UUID):
     directory = get_directory(build_id)
     state = generator.read_json(directory / "status.json")
     artifacts = {}
-    for filename in pipeline.ARTIFACTS:
+    for filename in (*pipeline.ARTIFACTS, "monitor_rule.py"):
         path = directory / filename
         if path.is_file():
             artifacts[filename] = (
@@ -111,6 +113,9 @@ def get_completed_app(build_id):
     return directory, generator.read_json(directory / "app_config.json")
 
 
+app.include_router(monitor_api.routes(get_completed_app))
+
+
 @app.get("/api/app/{build_id}")
 def get_app(build_id: UUID):
     return get_completed_app(build_id)[1]
@@ -119,6 +124,8 @@ def get_app(build_id: UUID):
 @app.get("/api/analysis/{build_id}")
 def get_analysis(build_id: UUID):
     directory, config = get_completed_app(build_id)
+    if config["analysis_type"] != "ndvi_change":
+        return monitor_store.state(directory)["report"]
     try:
         if generator.read_json(directory / "status.json").get("pipeline_version") == 2:
             return generator.read_json(directory / "analysis.json")
@@ -131,6 +138,9 @@ def get_analysis(build_id: UUID):
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from None
 
+app.include_router(comparisons.routes(get_completed_app, get_analysis))
+
+
 @app.get("/api/app/{build_id}/images/{filename}")
 def observation_image(build_id: UUID, filename: Literal["earlier.png", "later.png"]):
     directory, _ = get_completed_app(build_id)
@@ -142,7 +152,10 @@ def observation_image(build_id: UUID, filename: Literal["earlier.png", "later.pn
 
 @app.get("/api/app/{build_id}/download")
 def download_app(build_id: UUID):
-    directory, _ = get_completed_app(build_id)
+    directory, config = get_completed_app(build_id)
+    if config["analysis_type"] != "ndvi_change":
+        return Response(monitor_build.export(directory, config), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="TerraForge-{build_id}.zip"'})
     bundle = directory / "application.zip"
     if not bundle.is_file():
         raise HTTPException(404, "Run a new build to generate a portable application.")

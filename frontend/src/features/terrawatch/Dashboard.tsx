@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { CircleAlert, CircleHelp, Grid3x3, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { DATA_MODE } from '../../lib/config'
 import { formatDate, formatThreshold } from '../../lib/format'
-import type { Analysis, AppConfig, AppFeature } from '../../lib/types'
+import type { Analysis, Specification, AppFeature } from '../../lib/types'
 import { DataModeBadge, DatasetBadge, MetricCard, Panel } from '../../ui'
 import { InspectionTable } from './InspectionTable'
 import { MonitoringMapPanel } from './MonitoringMapPanel'
 import { ObservationImages } from './ObservationImages'
 
-function ContextStrip({ analysis, config }: { analysis: Analysis; config: AppConfig }) {
+function ContextStrip({ analysis, config }: { analysis: Analysis; config: Specification }) {
   const items = [
     ...(config.audience ? [{ label: 'Audience', value: config.audience }] : []),
     { label: 'Region', value: analysis.region },
@@ -35,7 +35,7 @@ function ContextStrip({ analysis, config }: { analysis: Analysis; config: AppCon
   )
 }
 
-export function Dashboard({ analysis, config }: { analysis: Analysis; config: AppConfig }) {
+export function Dashboard({ analysis, config }: { analysis: Analysis; config: Specification }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const has = (feature: AppFeature) => config.features.includes(feature)
   const insufficient = analysis.cells.filter((cell) => cell.inspection_alert === null).length

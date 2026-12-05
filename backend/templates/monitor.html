@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Monitoring workspace</title>
+    <style>
+      :root {
+        font:
+          15px/1.5 Inter,
+          system-ui,
+          sans-serif;
+        color: #183b35;
+        background: #f4f6ef;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: clamp(16px, 3vw, 36px);
+        max-width: 1140px;
+      }
+      body.water {
+        background: #eef5f5;
+        color: #183c47;
+      }
+      header,
+      section {
+        margin: 0 0 16px;
+        background: #fff;
+        border: 1px solid #d0dbd5;
+        border-radius: 12px;
+        padding: clamp(15px, 2vw, 24px);
+      }
+      header {
+        background: #153e35;
+        color: white;
+      }
+      body.water header {
+        background: #16434e;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 8px;
+      }
+      h1 {
+        font:
+          normal clamp(30px, 4vw, 46px) / 1.15 Georgia,
+          serif;
+      }
+      h2 {
+        font:
+          normal 24px/1.25 Georgia,
+          serif;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      .muted,
+      small {
+        color: #4e655f;
+      }
+      header p {
+        color: #e3eee9;
+      }
+      label {
+        display: grid;
+        gap: 3px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        border: 1px solid #9cada6;
+        border-radius: 6px;
+        padding: 7px;
+        background: white;
+      }
+      button {
+        cursor: pointer;
+      }
+      button.primary {
+        background: #164d43;
+        color: white;
+        border-color: #164d43;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .row,
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: end;
+        flex-wrap: wrap;
+      }
+      .row {
+        align-items: center;
+        justify-content: space-between;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: minmax(260px, 1fr) minmax(280px, 1.3fr);
+        gap: 16px;
+      }
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 3px;
+        margin: 14px 0;
+      }
+      #grid button {
+        aspect-ratio: 1.6;
+        padding: 3px;
+      }
+      .review {
+        background: #ffd393;
+      }
+      .clear {
+        background: #deebde;
+      }
+      .insufficient {
+        background: #e1e4e4;
+      }
+      #grid button[aria-pressed='true'] {
+        outline: 3px solid #163e37;
+        outline-offset: -3px;
+      }
+      ol,
+      ul {
+        padding-left: 22px;
+      }
+      li {
+        margin: 5px 0;
+      }
+      textarea {
+        width: 100%;
+        min-height: 64px;
+      }
+      .details {
+        background: #f3f6ef;
+        padding: 12px;
+        border-radius: 7px;
+        margin: 10px 0;
+      }
+      a {
+        color: #125868;
+      }
+      #notice {
+        font-weight: 600;
+        color: #365b4f;
+        min-height: 1.4em;
+        margin-top: 8px;
+      }
+      details {
+        margin: 12px 0;
+      }
+      summary {
+        cursor: pointer;
+      }
+      button.link {
+        padding: 0;
+        background: transparent;
+        border: 0;
+        text-decoration: underline;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+      }
+      section p:last-child {
+        margin: 0;
+      }
+      @media (max-width: 680px) {
+        .cols {
+          grid-template-columns: 1fr;
+        }
+        .controls > * {
+          max-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p id="audience"></p>
+      <h1 id="name"></h1>
+      <p id="region"></p>
+    </header>
+    <section>
+      <h2>Observation runs</h2>
+      <p id="method"></p>
+      <fieldset id="search">
+        <div class="controls">
+          <label
+            ><span id="firstLabel">Earlier date (optional)</span
+            ><input id="first" type="date" min="2015-01-01"
+          /></label>
+          <label>Search through date<input id="date" type="date" min="2015-01-01" required /></label>
+          <button class="primary" id="refresh">Fetch observations</button>
+          <label>Saved run<select id="history"></select></label>
+        </div>
+      </fieldset>
+      <p id="notice" role="status"></p>
+    </section>
+    <div class="cols">
+      <section>
+        <h2>Monitoring area</h2>
+        <p class="muted">One hectare per sector · north up</p>
+        <div id="grid"></div>
+        <p>Orange · review　 Green · below cutoff　 Gray · insufficient</p>
+        <p id="coverage"></p>
+      </section>
+      <section>
+        <h2 id="queueTitle">Priority visits</h2>
+        <p id="queueSummary"></p>
+        <ol id="queue"></ol>
+        <div class="details" id="detail"></div>
+        <form id="decision">
+          <fieldset id="edit">
+            <div class="controls">
+              <label
+                >Decision<select id="disposition">
+                  <option value="follow_up">Follow up</option>
+                  <option value="reviewed">Reviewed</option>
+                </select></label
+              >
+            </div>
+            <label>Field note<textarea id="note" required maxlength="600"></textarea></label
+            ><button class="primary">Save decision</button>
+          </fieldset>
+        </form>
+      </section>
+    </div>
+    <section>
+      <h2>Decision history</h2>
+      <ul id="log"></ul>
+    </section>
+    <section>
+      <h2>Observation evidence</h2>
+      <p id="rule"></p>
+      <ul id="scenes"></ul>
+      <div id="windows"></div>
+      <p class="muted">
+        Contains modified Copernicus Sentinel data. Each 500 m square is sampled on a 20 m grid. Results use
+        pixels valid across all required dates. Each sector needs at least 15 of 25 comparable pixels.
+      </p>
+    </section>
+    <script id="config" type="application/json">
+      {{MONITOR_DATA}}
+    </script>
+    <script>
+      const { config, snapshot } = JSON.parse(document.getElementById('config').textContent)
+      const $ = (id) => document.getElementById(id)
+      const water = config.analysis_type === 'surface_water'
+      const base = '/api/app/' + config.build_id
+      const unit = water ? 'ha' : 'NDVI'
+      let state,
+        selected,
+        busy = false
+      const element = (tag, text) => {
+        const e = document.createElement(tag)
+        e.textContent = text
+        return e
+      }
+      const dateToday = new Date()
+      dateToday.setMinutes(dateToday.getMinutes() - dateToday.getTimezoneOffset())
+      $('date').max = dateToday.toISOString().slice(0, 10)
+      document.title = config.app_name
+      $('audience').textContent = config.audience
+      $('name').textContent = config.app_name
+      $('region').textContent =
+        config.region + ' · ' + config.latitude.toFixed(5) + ', ' + config.longitude.toFixed(5)
+      document.body.classList.toggle('water', water)
+      $('firstLabel').textContent = water
+        ? 'Earlier exact date (optional)'
+        : 'Seasonal window start (optional)'
+      function runKey(report) {
+        return report.as_of + (report.earlier ? '~' + report.earlier : '')
+      }
+      function runLabel(key) {
+        const [end, start] = key.split('~')
+        return start ? start + ' → ' + end : 'Through ' + end
+      }
+      $('method').textContent = water
+        ? 'Enter two dates to compare those exact satellite acquisitions. Leave the earlier date empty to search two adjacent 30-day windows through the selected date.'
+        : 'Choose a seasonal window of 6 to 93 days. The default is 30 days ending on the cutoff. Compare two recent observations against the same window in each of the two previous years.'
+      $('rule').textContent = water
+        ? 'Flag a net loss of at least ' +
+          config.threshold +
+          ' ha of surface water in a sector. Water is Sentinel-2 scene class 6. This measures mapped water extent on comparable pixels.'
+        : 'Flag a sector when greenness falls at least ' +
+          config.threshold +
+          ' NDVI below the two-year seasonal baseline on both recent observations, at least five days apart. A field visit can help explain the change.'
+      function status(text) {
+        $('notice').textContent = text
+      }
+      function selectSector(id) {
+        selected = id
+        render()
+      }
+      function render() {
+        const { report, decisions, days } = state
+        const sectors = report.sectors
+        const latest = new Map()
+        for (const d of decisions) {
+          if (!latest.has(d.sector)) latest.set(d.sector, d)
+        }
+        const pending = sectors
+          .filter((s) => {
+            const d = latest.get(s.id)
+            return (
+              d?.disposition === 'follow_up' ||
+              (s.result === 'review' && !(d?.disposition === 'reviewed' && d.day === runKey(report)))
+            )
+          })
+          .sort(
+            (a, b) =>
+              Number(latest.get(b.id)?.disposition === 'follow_up') -
+                Number(latest.get(a.id)?.disposition === 'follow_up') ||
+              (b.loss ?? -Infinity) - (a.loss ?? -Infinity) ||
+              a.id.localeCompare(b.id),
+          )
+        const ranked = pending.slice(0, config.visit_limit)
+        selected = selected || ranked[0]?.id || sectors[0].id
+        $('history').replaceChildren(...days.map((day) => new Option(runLabel(day), day)))
+        $('history').value = runKey(report)
+        $('queueTitle').textContent = water ? 'Shoreline checks' : 'Priority field visits'
+        $('queueSummary').textContent =
+          ranked.length + ' of ' + pending.length + ' pending sectors shown · limit ' + config.visit_limit
+        $('queue').replaceChildren(
+          ...ranked.map((s) => {
+            const li = element('li', '')
+            const b = element('button', 'Sector ' + s.id)
+            b.className = 'link'
+            b.onclick = () => selectSector(s.id)
+            li.append(
+              b,
+              ' · ' +
+                (latest.get(s.id)?.disposition === 'follow_up' ? 'follow-up requested' : 'threshold reached'),
+            )
+            return li
+          }),
+        )
+        if (!ranked.length) $('queue').append(element('li', 'No pending visits in this run.'))
+        $('grid').replaceChildren(
+          ...sectors.map((s) => {
+            const b = element('button', s.id)
+            b.className = s.result
+            b.setAttribute('aria-label', 'Sector ' + s.id + ' · ' + s.result)
+            b.setAttribute('aria-pressed', String(selected === s.id))
+            b.onclick = () => selectSector(s.id)
+            return b
+          }),
+        )
+        $('coverage').textContent =
+          sectors.filter((s) => s.result !== 'insufficient').length +
+          ' of 25 sectors have sufficient evidence.'
+        const s = sectors.find((s) => s.id === selected)
+        $('detail').replaceChildren(
+          element('h3', 'Sector ' + s.id),
+          element('p', s.result + ' · ' + s.coverage + '/25 comparable pixels'),
+          element(
+            'p',
+            s.loss === null
+              ? 'Comparison unavailable'
+              : (water ? 'Net mapped water loss: ' : 'Smallest recent seasonal NDVI decline: ') +
+                  s.loss.toFixed(3) +
+                  ' ' +
+                  unit,
+          ),
+          element(
+            'p',
+            s.readings.length
+              ? (water ? 'Mapped water' : 'Mean greenness') +
+                  ' in observation order: ' +
+                  s.readings.map((v) => v.toFixed(3)).join(' → ') +
+                  ' ' +
+                  unit
+              : 'Waiting for enough clear observations.',
+          ),
+          element('small', s.latitude.toFixed(5) + ', ' + s.longitude.toFixed(5)),
+        )
+        $('log').replaceChildren(
+          ...decisions.map((d) =>
+            element(
+              'li',
+              runLabel(d.day) +
+                ' · ' +
+                d.sector +
+                ' · ' +
+                (d.disposition === 'follow_up' ? 'Follow up' : 'Reviewed') +
+                ' — ' +
+                d.note,
+            ),
+          ),
+        )
+        if (!decisions.length) $('log').append(element('li', 'No field decisions recorded through this run.'))
+        $('scenes').replaceChildren(
+          ...report.scenes.map((s) => {
+            const li = element('li', s.role + ' · ' + s.date + ' · ')
+            const a = element('a', s.product)
+            a.href = s.url
+            a.target = '_blank'
+            a.rel = 'noopener'
+            li.append(a)
+            return li
+          }),
+        )
+        $('windows').replaceChildren(
+          ...report.windows.map((w) =>
+            element('p', w.start + ' to ' + w.end + ' · ' + w.found + ' of ' + w.needed + ' required scenes'),
+          ),
+        )
+      }
+      async function load(path, body) {
+        if (busy) return
+        busy = true
+        $('search').disabled = $('edit').disabled = true
+        status(body && path === '/runs' ? 'Searching Sentinel-2 for the saved area…' : 'Loading…')
+        try {
+          const res = await fetch(
+            base + path,
+            body
+              ? {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(body),
+                }
+              : undefined,
+          )
+          const data = await res.json()
+          if (!res.ok)
+            throw Error(
+              typeof data.detail === 'string' ? data.detail : 'The service could not complete this request.',
+            )
+          state = data
+          $('date').value = state.report.as_of
+          $('first').value = state.report.earlier || ''
+          render()
+          status('Showing the saved run through ' + state.report.as_of + '.')
+          return true
+        } catch (e) {
+          status(e.message)
+        } finally {
+          busy = false
+          $('search').disabled = $('edit').disabled = false
+        }
+      }
+      $('refresh').onclick = () => {
+        if ($('date').reportValidity() && $('first').reportValidity())
+          load('/runs', { day: $('date').value, earlier: $('first').value || null })
+      }
+      $('history').onchange = () => {
+        const [day, earlier] = $('history').value.split('~')
+        load('/runs?' + new URLSearchParams(earlier ? { day, earlier } : { day }))
+      }
+      $('decision').onsubmit = async (e) => {
+        e.preventDefault()
+        const note = $('note').value.trim()
+        if (!note || !state) return
+        if (
+          await load('/decisions', {
+            request_id: crypto.randomUUID(),
+            day: state.report.as_of,
+            earlier: state.report.earlier ?? null,
+            sector: selected,
+            disposition: $('disposition').value,
+            note,
+          })
+        ) {
+          $('note').value = ''
+          status('Decision saved for sector ' + selected + '.')
+        }
+      }
+      if (snapshot) {
+        state = snapshot
+        render()
+        $('search').hidden = $('decision').hidden = true
+        status(
+          'Offline export · observation run through ' +
+            state.report.as_of +
+            '. Open the hosted app to fetch dates and record decisions.',
+        )
+      } else {
+        load('/runs')
+      }
+    </script>
+  </body>
+</html>

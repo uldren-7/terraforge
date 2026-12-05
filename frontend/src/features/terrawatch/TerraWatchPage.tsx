@@ -7,17 +7,20 @@ import { shortId } from '../../lib/format'
 import type { Analysis, AppConfig } from '../../lib/types'
 import { useApiResource } from '../../lib/useApiResource'
 import { buttonClassName, ErrorState, LoadingState, PageHeader } from '../../ui'
+import { API_BASE_URL, IS_MOCK } from '../../lib/config'
+import { DateExplorer } from './DateExplorer'
 import { Dashboard } from './Dashboard'
 import { OkutamaPreview } from './OkutamaPreview'
 
 interface GeneratedApp {
   config: AppConfig
-  analysis: Analysis
+  analysis: Analysis | null
 }
 
 /** The generated app = this build's config (features, threshold) + its analysis. */
 async function loadGeneratedApp(buildId: string, signal: AbortSignal): Promise<GeneratedApp> {
-  const [config, analysis] = await Promise.all([api.getApp(buildId, signal), api.getAnalysis(buildId, signal)])
+  const config = await api.getApp(buildId, signal)
+  const analysis = config.analysis_type === 'ndvi_change' ? await api.getAnalysis(buildId, signal) : null
   return { config, analysis }
 }
 
@@ -25,7 +28,7 @@ export function TerraWatchPage() {
   const { buildId = '' } = useParams()
   const { state, reload } = useApiResource(buildId || null, loadGeneratedApp)
   const isMismatch =
-    state.status === 'success' && (state.data.analysis.build_id !== buildId || state.data.config.build_id !== buildId)
+    state.status === 'success' && ((state.data.analysis && state.data.analysis.build_id !== buildId) || state.data.config.build_id !== buildId)
   // Return to this build in the factory (e.g. to see why it failed), unless the build does not exist.
   const isUnknownBuild = state.status === 'error' && state.error instanceof ApiError && state.error.isNotFound
   const factoryHref = buildId && !isUnknownBuild ? routes.factoryBuild(buildId) : routes.factory
@@ -37,7 +40,7 @@ export function TerraWatchPage() {
         title={state.status === 'success' ? state.data.config.app_name : 'TerraWatch'}
         description={
           <>
-            Agricultural vegetation-change monitoring · build{' '}
+            {state.data?.config.analysis_type === 'ndvi_change' ? 'Vegetation-change monitoring' : 'Monitoring workspace'} · build{' '}
             <span className="font-mono text-ink-300" title={buildId}>
               {shortId(buildId)}
             </span>
@@ -66,10 +69,12 @@ export function TerraWatchPage() {
         />
       )}
       {state.status === 'success' && !isMismatch && (
-        <Dashboard key={buildId} analysis={state.data.analysis} config={state.data.config} />
+        state.data.config.analysis_type === 'ndvi_change' && state.data.analysis
+          ? (IS_MOCK ? <Dashboard config={state.data.config} analysis={state.data.analysis}/> : <DateExplorer key={buildId} config={state.data.config} original={state.data.analysis}/>)
+          : <iframe title={state.data.config.app_name} className="w-full min-h-[90vh] rounded-panel border border-line bg-white" src={API_BASE_URL+'/api/app/'+buildId+'/workspace'} />
       )}
 
-      <OkutamaPreview />
+      {state.data?.config.analysis_type === 'ndvi_change' && <OkutamaPreview />}
     </div>
   )
 }

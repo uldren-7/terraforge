@@ -5,6 +5,7 @@ import { ARTIFACT_ORDER, type ArtifactName, type Build } from '../../lib/types'
 import { CodeBlock, EmptyState, Panel, toPrettyJson } from '../../ui'
 
 const DESCRIPTIONS: Record<ArtifactName, string> = {
+  'monitor_rule.py': 'Generated rule for this monitoring workflow',
   'sources.json': 'Observation dates, acquisition source, location and paired coverage',
   'requirements.json': 'Validated specification from the Requirements Agent',
   'app_config.json': 'Application configuration consumed by TerraWatch',

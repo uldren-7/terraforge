@@ -73,13 +73,16 @@ function summarize(stage: StageDefinition, build: Build): string | null {
     case 'requirements': {
       const spec = artifacts['requirements.json']
       if (!spec) return null
+      if (spec.analysis_type !== 'ndvi_change') return `${spec.region} · ${spec.visit_limit} visits per run`
       return `${spec.region} · decline ≥ ${formatThreshold(spec.decline_threshold)} · ${pluralize(spec.features.length, 'feature')}`
     }
     case 'generation':
+      if (artifacts['monitor_rule.py']) return 'app_config.json + monitor_rule.py'
       return artifacts['vegetation_rule.py'] ? 'app_config.json + vegetation_rule.py' : null
     case 'delivery': return build.status === 'completed' ? 'Dashboard and ZIP ready' : null
     case 'imagery': {
       const src = artifacts['sources.json']
+      if (src?.scenes) return `${src.provider} · ${src.scenes.length} observations`
       return src ? `${src.provider} · ${src.valid_pairs} paired zones` : null
     }
     case 'qa': {

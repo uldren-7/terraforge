@@ -1,0 +1,14 @@
+"""Generated from the validated customer specification. Inputs are positive losses."""
+from math import isclose
+
+THRESHOLD = {threshold}
+REQUIRED_READINGS = {required}
+
+
+def evaluate(losses):
+    if len(losses) != REQUIRED_READINGS or any(value is None for value in losses):
+        return "insufficient"
+    smallest = min(losses)
+    if smallest > THRESHOLD or isclose(smallest, THRESHOLD, rel_tol=1e-12):
+        return "review"
+    return "clear"

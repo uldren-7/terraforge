@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { API_BASE_URL } from '../../lib/config'
 import { routes } from '../../app/routes'
 import { formatThreshold } from '../../lib/format'
-import type { AppFeature, Build, Specification } from '../../lib/types'
+import type { AppFeature, Build, CustomerSpec } from '../../lib/types'
 import { Badge, buttonClassName, ErrorState, Panel } from '../../ui'
 import { statusLabel } from './pipeline'
 
@@ -36,7 +36,15 @@ function StatusBadge({ build }: { build: Build }) {
   )
 }
 
-function SpecificationSummary({ spec }: { spec: Specification }) {
+function SpecificationSummary({ spec }: { spec: CustomerSpec }) {
+  if (spec.analysis_type !== 'ndvi_change') return (
+    <div className="space-y-2 text-sm text-ink-200">
+      <h3 className="text-lg font-semibold">{spec.app_name}</h3>
+      <p>{spec.audience} · {spec.region}</p>
+      <p>{spec.analysis_type === 'surface_water' ? 'Surface water loss in hectares' : 'Repeated seasonal NDVI decline'} · threshold {spec.threshold} · up to {spec.visit_limit} visits per run</p>
+      <ul className="list-disc pl-5">{spec.acceptance_criteria.map(c => <li key={c}>{c}</li>)}</ul>
+    </div>
+  )
   return (
     <div className="grid gap-5 xl:grid-cols-[auto_minmax(0,1fr)]">
       <div className="rounded-md border border-accent-500/30 bg-accent-900/50 px-5 py-4">

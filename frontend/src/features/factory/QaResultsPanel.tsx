@@ -1,15 +1,22 @@
 import { Bot, Check, ShieldCheck, X } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatDelta, formatNdvi } from '../../lib/format'
-import type { Build, QaResult } from '../../lib/types'
+import type { Build, MonitorQaResult, QaResult } from '../../lib/types'
 import { Badge, EmptyState, Panel } from '../../ui'
 
 function AlertValue({ value }: { value: boolean }) {
   return <span className={value ? 'text-warning-400' : 'text-ink-300'}>{value ? 'Alert' : 'No alert'}</span>
 }
 
-function ResultRow({ result }: { result: QaResult }) {
+function ResultRow({ result }: { result: QaResult | MonitorQaResult }) {
   const isAgent = result.source === 'agent'
+  if ('losses' in result) return (
+    <tr className="border-t border-line text-ink-200">
+      <td className="px-4 py-2">{result.description} · {result.source}</td>
+      <td>{JSON.stringify(result.losses)}</td><td>{result.expected}</td><td>{result.actual}</td>
+      <td className="text-right pr-5">{result.passed ? 'Pass' : 'Fail'}</td>
+    </tr>
+  )
   return (
     <tr className={cn('border-t border-line align-top', !result.passed && 'bg-danger-900/40')}>
       <td className="py-2.5 pr-3 pl-5">
@@ -74,7 +81,7 @@ export function QaResultsPanel({ build }: { build: Build }) {
   return (
     <Panel
       title="QA evidence"
-      description={`${total} checks executed by the Test Runner against vegetation_rule.py: ${total - agentCount} baseline + ${agentCount} from the QA Agent.`}
+      description={`${total} checks executed by the Test Runner against the generated rule: ${total - agentCount} baseline + ${agentCount} from the QA Agent.`}
       actions={
         qa.passed ? (
           <Badge tone="success" icon={<Check aria-hidden />}>
@@ -94,7 +101,7 @@ export function QaResultsPanel({ build }: { build: Build }) {
           <thead className="bg-ink-850 text-[11px] text-ink-400">
             <tr>
               <th scope="col" className="py-2 pr-3 pl-5 font-medium">Check</th>
-              <th scope="col" className="px-3 py-2 font-medium">NDVI earlier → later</th>
+              <th scope="col" className="px-3 py-2 font-medium">{build.specification?.analysis_type === 'ndvi_change' ? 'NDVI earlier → later' : 'Measured losses'}</th>
               <th scope="col" className="px-3 py-2 font-medium">Expected</th>
               <th scope="col" className="px-3 py-2 font-medium">Actual</th>
               <th scope="col" className="py-2 pr-5 pl-3 text-right font-medium">Result</th>

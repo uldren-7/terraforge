@@ -4,6 +4,8 @@ from openai import APIError
 from pydantic import ValidationError
 
 from backend.agents import qa, requirements
+from backend.schemas import MonitorSpec
+from backend.monitoring import build as monitoring
 from backend.factory import delivery, generator, runner, sources
 
 ARTIFACTS = (
@@ -25,6 +27,9 @@ def execute(directory, customer_request, dataset_path):
         set_status(directory, "generating_requirements")
         specification = requirements.extract(customer_request)
         set_status(directory, "generating_application")
+        if isinstance(specification, MonitorSpec):
+            monitoring.build(directory, customer_request, specification, set_status)
+            return
         generator.generate(directory, specification)
         set_status(directory, "preparing_observations")
         sources.prepare(directory, specification, customer_request, dataset_path)

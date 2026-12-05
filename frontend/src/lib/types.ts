@@ -63,9 +63,20 @@ export interface Specification {
 }
 
 /** app_config.json and GET /api/app/{id}. */
-export interface AppConfig extends Specification {
-  build_id: string
+export interface MonitorSpec {
+  analysis_type: 'surface_water' | 'seasonal_vegetation'
+  region: string
+  app_name: string
+  audience: string
+  threshold: number
+  visit_limit: number
+  as_of: string | null
+  acceptance_criteria: string[]
 }
+export type CustomerSpec = Specification | MonitorSpec
+export type AppConfig = CustomerSpec & { build_id: string }
+export interface Periods { earlier_start: string; earlier_end: string; later_start: string; later_end: string }
+export interface Comparison { key: string; periods: Periods; earlier: string; later: string }
 
 /** test_cases.json — one case proposed by the QA Agent. */
 export interface TestCase {
@@ -97,15 +108,25 @@ export interface QaSummary {
 export interface QaResults {
   passed: boolean
   summary?: QaSummary
-  results: QaResult[]
+  results: (QaResult | MonitorQaResult)[]
+}
+
+export interface MonitorQaResult {
+  description: string
+  source: QaCaseSource
+  losses: (number | null)[]
+  expected: string
+  actual: string
+  passed: boolean
 }
 
 /** Artifacts are keyed by filename. JSON files arrive decoded; Python arrives as source text. */
 export interface BuildArtifacts {
-  'sources.json'?: { provider: string; valid_pairs: number; region: string }
-  'requirements.json'?: Specification
+  'sources.json'?: { provider: string; valid_pairs?: number; scenes?: unknown[]; region: string }
+  'requirements.json'?: CustomerSpec
   'app_config.json'?: AppConfig
   'vegetation_rule.py'?: string
+  'monitor_rule.py'?: string
   'test_cases.json'?: TestCase[]
   'qa_results.json'?: QaResults
 }
@@ -117,6 +138,7 @@ export const ARTIFACT_ORDER: readonly ArtifactName[] = [
   'requirements.json',
   'app_config.json',
   'vegetation_rule.py',
+  'monitor_rule.py',
   'sources.json',
   'test_cases.json',
   'qa_results.json',
@@ -135,7 +157,7 @@ export interface Build {
   id: string
   status: BuildStatus
   error: string | null
-  specification: Specification | null
+  specification: CustomerSpec | null
   qa_results: QaResults | null
   artifacts: BuildArtifacts
 }

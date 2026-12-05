@@ -32,7 +32,7 @@ export const mockApi = {
   async listBuilds(offset: number) {
     const items = Object.values(MOCK_BUILDS).map(b => ({
       id: b.id, status: b.status, app_name: b.specification?.app_name ?? null,
-      region: b.specification?.region ?? null, decline_threshold: b.specification?.decline_threshold ?? null,
+      region: b.specification?.region ?? null, decline_threshold: b.specification?.analysis_type === 'ndvi_change' ? b.specification.decline_threshold : null,
     }))
     return { total: items.length, items: items.slice(offset, offset + 30) }
   },

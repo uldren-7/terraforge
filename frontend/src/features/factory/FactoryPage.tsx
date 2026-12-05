@@ -46,7 +46,7 @@ export function FactoryPage() {
     const qa = build.qa_results
     update(build.id, {
       status: build.status,
-      threshold: build.specification?.decline_threshold,
+      threshold: build.specification?.analysis_type === 'ndvi_change' ? build.specification.decline_threshold : undefined,
       passedChecks: qa ? (qa.summary?.passed ?? qa.results.filter((r) => r.passed).length) : undefined,
       totalChecks: qa ? (qa.summary?.total ?? qa.results.length) : undefined,
       ...(sawRunning.current === build.id ? { finishedAt: Date.now() } : {}),
@@ -92,7 +92,7 @@ export function FactoryPage() {
       <PageHeader
         eyebrow="Earth Observation Software Factory"
         title="Turn a customer request into a tested monitoring app"
-        description="TerraForge assembles reusable satellite-analysis components into a customer-specific TerraWatch application, with AI-assisted specification and QA and deterministic generation and testing."
+        description="Build a satellite comparison tool, a seasonal field-visit planner, or a shoreline monitor. Each app can fetch new observations for its saved location."
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

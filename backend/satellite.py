@@ -58,24 +58,24 @@ def location(region, coordinates):
     return lat, lon
 
 
-def candidates(lat, lon, start, end):
+def candidates(lat, lon, start, end, *, recent=False):
     response = httpx.get(
         f"{CATALOG}/search",
         params={
             "collections": COLLECTION,
             "intersects": f'{{"type":"Point","coordinates":[{lon},{lat}]}}',
             "datetime": f"{start}T00:00:00Z/{end}T23:59:59Z",
-            "sortby": "+properties.eo:cloud_cover",
-            "limit": 8,
+            "sortby": "-properties.datetime" if recent else "+properties.eo:cloud_cover",
+            "limit": 50 if recent else 8,
         },
         timeout=25,
     )
     response.raise_for_status()
     items = response.json()["features"]
-    return [i for i in items if all(b in i["assets"] for b in ("red", "nir", "visual", "scl"))][:4]
+    return [i for i in items if all(b in i["assets"] for b in ("red", "nir", "visual", "scl"))][:50 if recent else 4]
 
 
-def read_asset(item, band, crs, grid):
+def read_asset(item, band, crs, grid, size=SIZE):
     asset = item["assets"][band]
     url = urlsplit(asset["href"])
     if url.scheme != "https" or url.netloc != COG_HOST or not url.path.endswith(".tif"):
@@ -92,8 +92,8 @@ def read_asset(item, band, crs, grid):
                 src,
                 crs=crs,
                 transform=grid,
-                width=SIZE,
-                height=SIZE,
+                width=size,
+                height=size,
                 nodata=0,
             ) as tile,
         ):

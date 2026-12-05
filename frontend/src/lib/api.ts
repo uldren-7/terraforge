@@ -1,6 +1,6 @@
 import { API_BASE_URL, IS_MOCK, REQUEST_TIMEOUT_MS } from './config'
 import { ApiError } from './errors'
-import type { Analysis, AppConfig, Build, BuildCreated, BuildList, Health } from './types'
+import type { Analysis, AppConfig, Build, BuildCreated, BuildList, Comparison, Health, Periods } from './types'
 import { mockApi } from '../mocks/mockApi'
 
 /**
@@ -28,8 +28,8 @@ function readDetail(body: unknown): string | null {
   return null
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+async function request<T>(path: string, init?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+  const timeout = AbortSignal.timeout(timeoutMs)
   const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout
 
   let response: Response
@@ -114,6 +114,14 @@ const liveApi = {
     assertShape(isObject(analysis) && Array.isArray(analysis.cells), 'analysis')
     return analysis
   },
+}
+
+export const comparisons = {
+  list: (id: string, signal?: AbortSignal) => request<Comparison[]>(`/api/app/${id}/comparisons`, { signal }),
+  search: (id: string, periods: Periods, signal?: AbortSignal) => request<Comparison>(`/api/app/${id}/comparisons`, {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(periods),
+  }, 180000),
+  read: (id: string, key: string, signal: AbortSignal) => request<Analysis>(`/api/app/${id}/comparisons/${encodeURIComponent(key)}`, { signal }),
 }
 
 export { ApiError } from './errors'

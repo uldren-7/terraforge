@@ -1,5 +1,11 @@
 # Frontend status — Member 2 (final handoff)
 
+## Date searches and reusable monitoring apps, 5 Dec 2026
+
+Existing vegetation apps now accept earlier/later dates at their normal application URL. The API saves comparisons under the same build ID. The Tirur demo opened an exact 23 February 2025 / 8 February 2026 comparison, returned 78 flags among 2,496 valid cells, and reopened that saved result after a page reload. The original comparison still returned 17 flags.
+
+The factory also generated a seasonal field planner and a reservoir workspace. The shoreline demo kept its February follow-up when fetching a March run and a separate pair of exact dates. The seasonal planner obtained four dated observations. Live refresh requires the backend and satellite network access. The project passed 23 backend tests and the production frontend build. Frontend lint reported its five existing warnings.
+
 ## Factory branch integration, 5 Dec 2026
 
 The integrated frontend uses Ganmaru for both sample requests. The live factory page showed API online. Both requests completed through the Vite proxy against FastAPI. The 0.10 build passed 17 of 17 checks and flagged 357 zones. The 0.20 build passed 16 of 16 and flagged 134. Both analyses contained 2,126 valid paired zones and served both Ganmaru observation images. The production frontend built successfully. Backend tests passed 11 of 11. Frontend lint reported five warnings and zero errors.

@@ -162,3 +162,47 @@ def test_build_catalog_and_failed_stage(api):
     assert api.get(f"/api/build/{job}").json()["request"] == "0.1"
     assert api.get("/api/builds", params={"offset": 1}).json()["items"] == []
     assert api.get("/api/builds", params={"offset": -1}).status_code == 422
+
+
+def test_existing_app_fetches_exact_dates_and_keeps_original(api, monkeypatch):
+    from backend import satellite
+    from backend.analysis import Dataset
+    from backend.factory.generator import write_json
+
+    job = build(api, 0.1)
+    original = api.get(f"/api/analysis/{job}").json()
+    calls = []
+
+    def acquire(staging, spec, center):
+        calls.append(spec.periods)
+        data = json.loads(main.DATASET_PATH.read_text())
+        data.update(earlier=observation("new-before", str(spec.periods.earlier_start)),
+                    later=observation("new-after", str(spec.periods.later_start)))
+        data["cells"][0]["later_ndvi"] = 0.7
+        ds = Dataset.model_validate(data)
+        write_json(staging / "observations.json", ds.model_dump(mode="json"))
+        (staging / "earlier.png").write_bytes(b"before")
+        (staging / "later.png").write_bytes(b"after")
+        return ds, *center
+
+    monkeypatch.setattr(satellite, "acquire", acquire)
+    url = f"/api/app/{job}/comparisons"
+    periods = dict(earlier_start="2024-02-01", earlier_end="2024-02-01",
+                   later_start="2025-02-01", later_end="2025-02-01")
+    response = api.post(url, json=periods)
+    assert response.status_code == 200, response.text
+    key = response.json()["key"]
+    assert api.post(url, json=periods).json()["key"] == key and len(calls) == 1
+    current = api.get(f"{url}/{key}").json()
+    assert current["build_id"] == job and current["alert_count"] == 0
+    assert current["earlier"]["acquired_on"] == "2024-02-01"
+    assert api.get(current["later"]["image_url"]).content == b"after"
+    assert api.get(f"/api/analysis/{job}").json() == original
+    assert api.get(url).json() == [response.json()]
+    assert api.post(url,json={**periods, "later_end": "2023-01-01"}).status_code == 422
+
+    def unavailable(*args):
+        raise ValueError("No suitable Sentinel-2 pair")
+    monkeypatch.setattr(satellite, "acquire", unavailable)
+    assert api.post(url,json={**periods,"later_end":"2025-02-03"}).status_code==422
+    assert api.get(url).json()==[response.json()]

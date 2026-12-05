@@ -1,6 +1,6 @@
 # TerraForge
 
-TerraForge turns an agricultural monitoring request into a TerraWatch build. The
+TerraForge builds reusable satellite apps for agricultural teams, restoration teams, and reservoir operators. The
 Requirements Agent extracts a specification using OpenAI. Python generates an
 app configuration and an executable alert rule. The QA Agent proposes cases
 using OpenAI, then Python runs those cases and independent boundary checks
@@ -13,9 +13,24 @@ with valid readings on both dates, 357 meet an NDVI decline threshold of
 0.10 and 134 meet a threshold of 0.20. A field team can use these flags to
 prioritize inspections.
 
+## Work with new dates in the same app
+
+Open a generated vegetation comparison app and enter an **Earlier date** and a **Later date** under **Compare observation dates**. **Fetch observations** retrieves imagery for the saved site, applies the original tested rule, and updates the map, inspection list and requested weather. Exact dates are the default. Enable **Allow usable observations within 7 days** to search near each date. The resulting acquisition dates and source products appear in the app. If imagery is unavailable, try different dates. **Displayed comparison** reopens the original or a saved result. Each saved result also has a link you can bookmark.
+
+For repeat work, the factory supports two additional customer workflows. Select **Shoreline operations** or **Seasonal field visits** on the factory screen, or describe your own audience, site, threshold, cutoff date and visit limit. Open the generated workspace and change **Search through date** to run the same workflow through another day. In a shoreline app, supply the optional earlier date to fetch two exact acquisitions. In a seasonal app, supply the start of your current window to compare it with the same calendar period in the prior two years. Its dated runs and sector decisions are saved on disk. All workflows use a 500 m square. Observations are public Sentinel-2 L2A products from Earth Search.
+
+| Customer workflow | What the generated app measures |
+| --- | --- |
+| Reservoir shoreline review | The latest usable scene from each of two adjacent 30-day windows. Water is scene class 6. The app flags net mapped surface-water loss in hectares within one-hectare sectors. |
+| Seasonal vegetation visits | Two usable observations at least five days apart in the selected 30-day window, compared to the average of one observation from each equivalent window in the two previous years. Both declines must meet the specified threshold. |
+
+The monitoring apps use a 20 m grid, retain common valid pixels across the required scenes, and require at least 60% usable coverage in a sector. An insufficient observation stays visible. Unresolved follow-ups carry into subsequent runs. These measurements support field review. Water extent alone cannot establish reservoir depth or storage, and a vegetation decline alone cannot establish crop damage.
+
+New observations require the running backend and network access. Reopening completed comparisons and saved runs uses local records. The downloadable ZIP is an offline snapshot. Monitoring ZIPs include the dated reports and decision journal. Each generated app currently monitors one saved area. Refreshes are initiated by the user.
+
 ## Build for another customer or location
 
-TerraForge specializes in agricultural vegetation-change applications. Enter the app name, location, observation periods, NDVI decline threshold, and features the customer needs. The intended audience and the order of requested features shape the generated layout. A dispatch crew can put its inspection list first, while an imagery analyst can lead with the comparison. Available features are a change map, imagery comparison, inspection alerts, and optional regional weather.
+The two-date comparison workflow specializes in vegetation change. Enter the app name, location, observation periods, NDVI decline threshold, and features the customer needs. The intended audience and the order of requested features shape the generated layout. A dispatch crew can put its inspection list first, while an imagery analyst can lead with the comparison. Available features are a change map, imagery comparison, inspection alerts, and optional regional weather.
 
 > Build Kyoto Field Watch for the field site near Kyoto, Japan at pin 34.895, 135.704. Compare September and November 2026 Sentinel-2 imagery. Show imagery, a change map, and inspection alerts for an NDVI decline of at least 0.15.
 

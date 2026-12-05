@@ -39,8 +39,29 @@ class Specification(StrictModel):
     acceptance_criteria: list[str] = Field(min_length=1)
 
 
+class MonitorSpec(StrictModel):
+    app_name: str = Field(min_length=1, max_length=100)
+    region: str = Field(min_length=1, max_length=120)
+    audience: str = Field(min_length=1, max_length=120)
+    analysis_type: Literal["seasonal_vegetation", "surface_water"]
+    threshold: float = Field(gt=0, le=2)
+    visit_limit: int = Field(ge=1, le=25)
+    as_of: date | None
+    acceptance_criteria: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def check_settings(self):
+        if self.as_of and self.as_of.year < 2015:
+            raise ValueError("Choose a cutoff within the Sentinel-2 era, from 2015 onwards.")
+        if self.as_of and self.as_of > date.today():
+            raise ValueError("Choose an observation cutoff on or before today.")
+        if self.analysis_type == "surface_water" and self.threshold > 1:
+            raise ValueError("Each shoreline sector covers one hectare.")
+        return self
+
+
 class RequirementsDecision(StrictModel):
-    specification: Specification | None
+    specification: Specification | MonitorSpec | None
     error: str | None
 
 
